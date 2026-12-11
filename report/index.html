@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf9">
+<title>리노베이션 견적의 빈틈 — Block Renovation 해부와 대체 설계</title>
+<meta property="og:type" content="article">
+<meta property="og:title" content="리노베이션 견적의 빈틈 — Block Renovation 해부와 대체 설계">
+<meta property="og:description" content="소비자 견적은 min/max 2필드, 자재는 $/$$/$$$. 해상도가 빈틈이다. 역기획 + 제품 기획.">
+<meta property="og:site_name" content="Renovation report">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="Block Renovation 역기획: 소비자 견적은 min/max 2필드, 자재는 $/$$/$$$. 주별 단가·규제 레이어와 라인아이템 견적 앱 기획.">
+<style>
+:root{
+  --bg:#fafaf9; --card:#fff; --ink:#1c1917; --ink-2:#44403c; --ink-3:#78716c;
+  --line:#e7e5e4; --accent:#4f46e5; --accent-soft:#eef2ff; --warn:#b45309;
+  --warn-soft:#fffbeb; --ok:#047857; --ok-soft:#ecfdf5; --radius:16px;
+  --shadow:0 1px 2px rgba(28,25,23,.04), 0 10px 30px -20px rgba(28,25,23,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c0a09;--card:#171412;--ink:#f5f5f4;--ink-2:#d6d3d1;--ink-3:#a8a29e;
+  --line:#292524;--accent:#a5b4fc;--accent-soft:#1e1b4b;--warn:#fbbf24;--warn-soft:#2a1f08;
+  --ok:#6ee7b7;--ok-soft:#052e21;--shadow:0 1px 2px rgba(0,0,0,.3)}
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16.5px;line-height:1.78;
+  letter-spacing:-.005em;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:0 22px}
+section{padding:34px 0 8px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.hero{padding:56px 0 28px}
+.eyebrow{margin:0 0 14px;color:var(--accent);font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+h1{margin:0 0 18px;font-size:clamp(28px,5.6vw,46px);line-height:1.22;letter-spacing:-.03em;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#4f46e5,#0891b2 55%,#059669);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0 0 18px;color:var(--ink-2);font-size:17.5px;line-height:1.72}
+.meta{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 22px}
+.meta span{font-size:12px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--card)}
+h2{margin:0 0 8px;font-size:clamp(20px,3.6vw,26px);line-height:1.34;letter-spacing:-.025em;font-weight:800}
+h2 .num{display:inline-block;min-width:2ch;margin-right:10px;color:var(--accent);font-variant-numeric:tabular-nums;font-size:.72em;vertical-align:2px}
+h3{margin:24px 0 8px;font-size:16.5px;font-weight:750;letter-spacing:-.01em}
+h4{margin:0 0 8px;font-size:14.5px;font-weight:750;color:var(--ink)}
+.sub{margin:0 0 16px;color:var(--ink-3);font-size:14.5px;line-height:1.7}
+p{margin:0 0 14px}
+a{color:var(--accent);text-underline-offset:3px}
+code{font-size:.88em;background:var(--accent-soft);color:var(--ink);border-radius:5px;padding:1px 5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:10px;padding:14px 14px;overflow-x:auto;box-shadow:var(--shadow)}
+pre code{background:none;padding:0;font-size:12.6px;line-height:1.66;white-space:pre}
+.callout{margin:18px 0 6px;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--card);box-shadow:var(--shadow)}
+.callout.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 28%,transparent)}
+.callout.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.callout strong{font-weight:800}
+.note{margin:14px 0 6px;padding:11px 13px;border-left:2px solid var(--line);color:var(--ink-2);font-size:14.6px;background:color-mix(in srgb,var(--line) 28%,transparent);border-radius:0 8px 8px 0}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.07em;padding:1px 6px;border-radius:4px;vertical-align:1px}
+.tag.f{background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.tag.i{background:var(--warn-soft);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.tablewrap{margin:0 0 16px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13.9px;line-height:1.62;min-width:540px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:color-mix(in srgb,var(--line) 34%,transparent);font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.x{color:#b91c1c;font-weight:600}
+td.m{color:var(--warn);font-weight:600}
+td.o{color:var(--ok);font-weight:600}
+@media (prefers-color-scheme:dark){td.x{color:#fca5a5}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px;background:var(--card);box-shadow:var(--shadow)}
+.card ul,.card ol{margin:0;padding-left:18px}
+.card li{margin:4px 0;font-size:14.2px}
+ol.nums{margin:0 0 16px;padding-left:22px}
+ol.nums li{margin:9px 0;padding-left:2px}
+ol.nums li::marker{color:var(--accent);font-weight:800}
+ul{padding-left:20px}
+li{margin:5px 0}
+.toc{margin:12px 0 4px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:14px 16px;box-shadow:var(--shadow)}
+.toc p{margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.toc ol{margin:0;padding-left:18px;columns:2;column-gap:22px}
+@media (max-width:600px){.toc ol{columns:1}}
+.toc li{margin:3px 0;font-size:13.6px}
+.toc a{text-decoration:none;color:var(--ink-2)}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+footer{margin-top:40px;border-top:1px solid var(--line);padding:24px 0 60px;color:var(--ink-2);font-size:14px}
+.fine{color:var(--ink-3);font-size:12.4px;margin-top:8px}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .toc{break-after:page}
+  section{break-inside:avoid-page;border-top:0;padding:12pt 0}
+  pre,.tablewrap,.callout{box-shadow:none}
+  a{color:#000;text-decoration:underline}
+  h1 .grad{color:#000;-webkit-text-fill-color:#000}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+  <p class="eyebrow">역기획 보고서 + 제품 기획 · 2026-12-10</p>
+  <h1>리노베이션 견적의 빈틈<br><span class="grad">Block Renovation 해부와 대체 설계</span></h1>
+  <p class="lede">미국 1위 AI 리노베이션 플랫폼은 견적을 숫자 <strong>2개</strong>로만 준다. 자재는 <code>$</code>/<code>$$</code>/<code>$$$</code>. 인건비·자재비 엔진은 이미 서버에 있지만 소비자에게는 감춰져 있다. 이 보고서는 그 구조를 증거로 확정하고, 같은 지점을 정면으로 치는 제품을 설계한다.</p>
+  <div class="meta">
+    <span>근거 원본 160건</span><span>경쟁 33곳</span><span>51주 노무지수</span><span>63개 공종</span><span>요구사항 41</span><span>수용 테스트 97</span>
+  </div>
+  <p style="margin:18px 0 0"><a href="../prototype/index.html" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px;font-size:14.5px">앱 시안 열기 →</a> <a href="../prototype/block-flow.html" style="display:inline-flex;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;margin-left:6px">실제 퍼널 기록</a></p>
+  <div class="callout ok">
+    <strong>한 줄 결론.</strong> Block이 부족한 것은 정확도가 아니라 <em>해상도</em>다. 계약 전에, 무료로, 무로그인으로, 시공사가 낼 견적서와 같은 해상도의 라인아이템을 준다. 그것이 제품이다.
+  </div>
+</section>
+
+<nav class="toc" aria-label="목차">
+  <p>목차</p>
+  <ol>
+    <li><a href="#s1">확정된 사실 12</a></li>
+    <li><a href="#s2">Block 퍼널 전 구간</a></li>
+    <li><a href="#s3">견적 로직: flat range의 증거</a></li>
+    <li><a href="#s4">수익모델과 이해충돌</a></li>
+    <li><a href="#s5">기술 스택</a></li>
+    <li><a href="#s6">약점 10</a></li>
+    <li><a href="#s7">경쟁 지형과 공백</a></li>
+    <li><a href="#s8">주별 편차·규제 레이어</a></li>
+    <li><a href="#s9">제품 기획</a></li>
+    <li><a href="#s10">시스템 설계</a></li>
+    <li><a href="#s11">리스크·로드맵·결정</a></li>
+    <li><a href="#s12">근거·한계</a></li>
+  </ol>
+</nav>
+
+<section id="s1">
+  <h2><span class="num">01</span>확정된 사실 12</h2>
+  <p class="sub">전부 1차 아티팩트(공개 GraphQL 스키마·약관·자사 FAQ·API 직접 호출)에서 확인. 태그: <span class="tag f">FACT</span> 수집 원문 존재 · <span class="tag i">INFER</span> 추론.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>사실</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>소비자 견적 API 반환형은 <code>ProjectEstimate { min: Float, max: Float }</code> — <strong>필드가 정확히 2개</strong></td><td>GraphQL introspection</td></tr>
+      <tr><td>2</td><td>견적 입력은 <code>zip</code>·<code>scopes</code>·<code>details</code>(자유 텍스트)뿐. 면적·수량·SKU 입력 없음</td><td>동일 스키마</td></tr>
+      <tr><td>3</td><td>자재 가격은 금액이 아니라 <code>$</code>/<code>$$</code>/<code>$$$</code> 문자열</td><td>공개 카탈로그</td></tr>
+      <tr><td>4</td><td>내부엔 <code>laborCost</code>·<code>internalCost</code>·<code>rawMaterialsCost</code>·<code>materialsCost</code>·<code>marginMultiplier</code>가 이미 존재</td><td>스키마 <code>LineOfWorkCostTotal</code></td></tr>
+      <tr><td>5</td><td>약관: 플랫폼 수수료는 홈오너에게 <em>"항목화 없이(itemization to you 없이)"</em> 차감</td><td>이용약관</td></tr>
+      <tr><td>6</td><td>견적은 <em>"data-driven preview, not a confirmed bid"</em></td><td>계산기 FAQ</td></tr>
+      <tr><td>7</td><td>견적 API는 비로그인 <strong>401</strong> — "no account needed" 마케팅과 충돌(직접 재현)</td><td>API 호출 로그</td></tr>
+      <tr><td>8</td><td>공개 리뷰 <strong>85건 전부 4~5점</strong>(5점 83·4점 2·3점 이하 0), API 평점 4.98 vs 자사 문서 "3,000+/4.8"</td><td>리뷰 API 전수</td></tr>
+      <tr><td>9</td><td>수익: 시공사 성사 커미션 + 월 $350 구독(파일럿) + 유료 디자인. 홈오너 무료</td><td>FAQ·시공사 구독계약</td></tr>
+      <tr><td>10</td><td>책임 외부화: 계약 당사자 아님·중재 안 함·보증 주체 아님·GC가 관리</td><td>약관·Protections</td></tr>
+      <tr><td>11</td><td>경쟁 33곳 중 B2C SKU·수량·인건비 분리 <strong>0곳</strong>, 주(州) 계수 명시 <strong>0곳</strong></td><td>경쟁 스코어링</td></tr>
+      <tr><td>12</td><td>미국 개보수 지출 정체(연 ~$525B, 2024-Q3 −2.5%)</td><td>JCHS LIRA 2026-10-22</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><span class="tag i">INFER</span> 사업적으로는 합리적 선택이다. 초기 견적의 정확도 책임을 지지 않고 리드를 만들며, 정밀 산출은 시공사 실측으로 넘긴다. 대가는 <em>"숫자는 나오는데 왜 그 숫자인지 모른다"</em>이고, 그것이 우리 진입점이다.</p>
+</section>
+
+<section id="s2">
+  <h2><span class="num">02</span>퍼널 전 구간</h2>
+  <p class="sub">마케팅 페이지 → <code>/plan/capture-existing-space</code>(실제 앱) → 사진 업로드 → 스타일·자재 → 견적 범위 → 계정 생성 → 최대 3곳 매칭 → 계약 → 4단계 결제 → 보증.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>스텝</th><th>입력</th><th>시스템 동작</th><th>출력</th></tr></thead>
+    <tbody>
+      <tr><td>사진 업로드</td><td>방 사진</td><td><code>DreamSpaceFileCreate → PUT 업로드 → DreamSpaceJobCreate</code>, <strong>3초 폴링</strong>, ERROR 시 throw</td><td>AI 렌더 URL</td></tr>
+      <tr><td>스타일</td><td>스타일 6종(coastal·contemporary·farmhouse·industrial·mid-century·traditional), 앰비언스 8종</td><td>스타일 카드</td><td><code>styleDirection</code></td></tr>
+      <tr><td>자재</td><td>카탈로그 SKU(캐비닛 6·카운터 4·가전 0)</td><td>가격 밴드 <code>$</code>/<code>$$</code>/<code>$$$</code></td><td>선택 세트</td></tr>
+      <tr><td>견적</td><td><code>zip</code>+<code>scopes</code>+<code>details</code></td><td><code>getEstimate</code></td><td><code>{min,max}</code></td></tr>
+      <tr><td>리드 전환</td><td>이름·이메일</td><td><code>UserLeadCreate</code> → accessToken</td><td>계정</td></tr>
+      <tr><td>매칭·실측</td><td>희망 일정</td><td>위치·범위·가용성·라이선스·보험 기준, 최대 3곳</td><td>현장 실측·제안서</td></tr>
+      <tr><td>계약</td><td>제안 선택</td><td>계약 당사자는 홈오너↔시공사(<strong>Block 아님</strong>)</td><td>계약서</td></tr>
+      <tr><td>결제</td><td>—</td><td>Block 경유 4단계 마일스톤: 수락금→착공→중간→"99% 완료"</td><td>에스크로 해제</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><span class="tag f">FACT</span> 방 타입 enum은 <code>KITCHEN/BATHROOM/OTHER</code> 3개뿐 — 마케팅의 10개 공간 유형과 불일치. 원가 데이터 페이지도 키친 전용(욕실 도시별 페이지 404).</p>
+</section>
+
+<section id="s3">
+  <h2><span class="num">03</span>견적 로직: flat range의 증거</h2>
+  <p class="sub">결론부터. <strong>breakdown이 아니라 flat range이고, 소비자 접점에서는 완전한 블랙박스다.</strong></p>
+  <pre><code># 실제 스키마 (introspection)
+type ProjectEstimate { min: Float  max: Float }   # 필드 2개
+input GetProjectEstimateInput { scopes: [..!]!  zip: String!  details: String! }
+query getEstimate(input: GetProjectEstimateInput!): ProjectEstimate!
+
+# 내부에 존재하지만 소비자에겐 미노출
+type LineOfWorkCostTotal { laborCost internalCost rawMaterialsCost materialsCost total totalWithoutMargin }
+type PricingEngine { marginMultiplier marginType pricingMode ... }</code></pre>
+  <p><span class="tag f">FACT</span> 프런트엔드 번들도 <code>min</code>/<code>max</code>만 selection한다. 자재 선택은 UI에서 예산을 흔들지만 서버 견적 입력에는 들어가지 않는다 — <span class="tag i">INFER 0.7</span> 선택을 자연어 <code>details</code>로 요약해 재질의하는 구조로 보인다.</p>
+  <p><span class="tag f">FACT</span> 산출 기반은 상향식 단가가 아니라 <strong>permit 신고가 comps</strong>다. 공개 원가 페이지가 "허가 신고 금액이 신뢰 가능한 기준"이라 명시하고, 뉴욕 키친 평균 $59,313(전국 대비 27%↑) 같은 도시 평균을 낸다. 즉 <em>유사 실거래 범위</em>이지 <code>수량×단가</code>가 아니다.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>레이어</th><th>산출물</th><th>breakdown 노출</th></tr></thead>
+    <tbody>
+      <tr><td>사전 견적(AI)</td><td>min~max 1개</td><td class="x">✗</td></tr>
+      <tr><td>매칭 후 시공사 제안</td><td>항목별 라인아이템</td><td class="m">△ 시공사 작성 범위 내</td></tr>
+      <tr><td>플랫폼 수수료</td><td>프로젝트 금액에 내재</td><td class="x">✗ (약관상 항목화 금지)</td></tr>
+      <tr><td>공개 원가 페이지</td><td>도시 평균·인건비 시세</td><td class="m">○ 단, 공사별 아님</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s4">
+  <h2><span class="num">04</span>수익모델과 이해충돌</h2>
+  <div class="grid2">
+    <div class="card"><h4>수익 구조</h4><ul>
+      <li>시공사 성사 커미션 — "채용되어야만" 수익</li>
+      <li>플랫폼 수수료(시공사 금액에서 차감, 홈오너 비항목화)</li>
+      <li>파일럿 구독 <strong>월 $350</strong> (수수료 할인 + 리드 우선 배분, 리드 수 보장 없음)</li>
+      <li>유료 디자인 서비스</li>
+      <li>홈오너 무료 · 시공사 가입 무료</li>
+    </ul></div>
+    <div class="card"><h4>자금·연혁</h4><ul>
+      <li>누적 <strong>$54M</strong>(2021년 $40M, Rainfall·firstminute·BoxGroup·SV Angel, 엔젤 Hanrahan·Rascoff)</li>
+      <li>2025-01 CEO 교체, "AI-first marketplace" 피벗 공식화</li>
+      <li>2025-11 BuildZoom Marketplace 인수 → <strong>50개 주</strong> 주장</li>
+      <li>2021년 이후 유상 라운드 보도 부재</li>
+    </ul></div>
+  </div>
+  <div class="callout warn"><strong>구조적 이해충돌.</strong> 매출이 시공사 성사에서 나오므로, 플랫폼 견적이 시공사 최종 견적과 <em>경쟁하면 곤란하다</em>. 학습 데이터도 "완료 프로젝트 총액"이라 SKU 단가 테이블이 아니다. 구독 시공사는 "우선 리드"를 받으므로 매칭은 실력 외에 <em>구독 여부</em>의 함수가 된다.</div>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span>기술 스택</h2>
+  <p class="sub">방어력이 아니라 공격면이다. 특히 <strong>introspection 전체 공개</strong>와 admin 필드 노출.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>항목</th><th>판정</th></tr></thead>
+    <tbody>
+      <tr><td>Next.js(App Router·Turbopack) + Cloudflare + Render</td><td><span class="tag f">FACT</span> 헤더 지문</td></tr>
+      <tr><td>GraphQL 단일 API(Apollo), <strong>introspection 공개</strong>, Query 필드 400+</td><td><span class="tag f">FACT</span></td></tr>
+      <tr><td>자체 PoW 봇 방어(<code>/api/planner-session</code> → sha256 선행 0비트)</td><td><span class="tag f">FACT</span> 우회 계산까지 재현</td></tr>
+      <tr><td>Contentful CMS, PostHog, Sentry, Stream 채팅, Google Maps, Calendly</td><td><span class="tag f">FACT</span></td></tr>
+      <tr><td>백오피스에 Revit 패밀리·원가엔진·페이아웃·NPS 노출</td><td><span class="tag f">FACT</span> 스키마 필드</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><span class="tag i">INFER 0.7</span> 마케팅 사이트·소비자 앱·운영 백오피스가 하나의 스키마·배포 단위에 섞여 있다. 보안상 공격면이 넓고, 우리 앱은 경계를 처음부터 분리한다(<code>pricing-core</code>는 I/O 없음).</p>
+</section>
+
+<section id="s6">
+  <h2><span class="num">06</span>약점 10</h2>
+  <ol class="nums">
+    <li>견적이 <strong>결정에 쓸 수 있는 정보가 아니다</strong> — 2숫자 + "확정가 아님".</li>
+    <li>"투명성" 브랜딩과 수수료 비항목화의 역설.</li>
+    <li>견적 API 로그인 게이트 — 첫 가치를 지연.</li>
+    <li>신뢰 상품인데 신뢰 증거가 왜곡(85건 전부 4~5점).</li>
+    <li>책임 경계가 전부 바깥으로 — 계약·중재·보증·시공 관리 모두 남의 몫.</li>
+    <li>마켓플레이스 피벗 = 품질 통제력 하락. 검증 안 된 50주 확장.</li>
+    <li>수익이 시공사에서 나오므로 추천 편향이 구조화.</li>
+    <li>공개 문서 품질 낮음(llms.txt 링크 다수 404, 리뷰 수·결제 비율 불일치).</li>
+    <li>자재 카탈로그 얇음 — 키친 캐비닛 6종, 카운터 4종, <strong>가전 0종</strong>.</li>
+    <li>원가 데이터가 키친 전용 — 욕실 도시별 페이지 404.</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2><span class="num">07</span>경쟁 지형과 공백</h2>
+  <p class="sub">시장은 5개로 쪼개져 있고 아무도 끝까지 잇지 않는다. 세분화 점수 0~3(3=SKU·수량·인건비 분리).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>카테고리</th><th>대표</th><th>세분화</th><th>집주인 도달</th></tr></thead>
+    <tbody>
+      <tr><td>측정(사진/스캔→3D)</td><td>Hover·magicplan·Polycam·CubiCasa</td><td class="m">2~3</td><td class="x">B2B 중심</td></tr>
+      <tr><td>AI 시각화</td><td>RoomGPT·InteriorAI·ReimagineHome·Planner5D</td><td class="x">0~1</td><td class="m">B2C, 견적 없음</td></tr>
+      <tr><td>견적·BOQ SaaS</td><td>Houzz Pro·Buildertrend·STACK·Kojo·Handoff</td><td class="o">2~3</td><td class="x">시공사 전용</td></tr>
+      <tr><td>매칭 마켓</td><td><strong>Block</strong>·Sweeten·Angi·Thumbtack·Porch</td><td class="x">0~1.5</td><td class="o">본업</td></tr>
+      <tr><td>자재·쇼핑</td><td>IKEA·Floor &amp; Decor·TileBar</td><td class="o">3(자사만)</td><td class="m">카테고리 한정</td></tr>
+    </tbody>
+  </table></div>
+  <p><span class="tag f">FACT</span> 33곳 전수 스코어링에서 <strong>B2C SKU·수량·인건비 분리 0곳, 주 계수 0곳</strong>. 공백 7개 중 핵심 5개: ①B2C 항목 분해 ②주 규제·단가 계층 ③견적 근거 추적성 ④RFQ 역경매·항목 정규화 ⑤신뢰도·검증·보증의 소비자측 이전.</p>
+  <div class="callout warn"><strong>리스크 3.</strong> 역선택(정확한 견적은 비싼 케이스만 남음 — Block FAQ가 structural/unforeseen 조건 이탈 자인) · 냉시작(Sweeten 6개 메트로 한정, Porch는 매칭 마진 한계로 보험 피벗) · 견적 책임(Block은 "not a confirmed bid"로 회피).</div>
+</section>
+
+<section id="s8">
+  <h2><span class="num">08</span>주별 편차·규제 레이어</h2>
+  <p class="sub">"주마다 견적이 다르다"를 데이터로 만든다. 계수는 총액이 아니라 <strong>공종별 노무비중</strong>에 곱한다.</p>
+  <pre><code>line_total = qty × base_rate × tier_factor
+             × (labor_index × labor_share + material_index × (1 − labor_share))
+P50 = Σ line_total + permits + contingency(5/8/12% + 리드·석면 가산)
+P80 = P50 × exp(0.8416 × σ)   # σ = 라인 신뢰도 분산</code></pre>
+  <div class="tablewrap"><table>
+    <thead><tr><th>지표</th><th>범위</th><th>성격</th></tr></thead>
+    <tbody>
+      <tr><td>labor_index (51주, BLS OEWS 7직종)</td><td><strong>0.765(AR) ~ 1.403(HI)</strong>, 전국=1.00</td><td>게시 기반 유도</td></tr>
+      <tr><td>material_index</td><td>0.949 ~ 1.052</td><td>순수 유도(판매세+운송)</td></tr>
+      <tr><td>요구 15주 예시</td><td>CA 1.177 · WA 1.223 · IL 1.269 · TX 0.849 · FL 0.837</td><td>—</td></tr>
+      <tr><td>규제 15주</td><td>CA 3일/5일 철회권·20일 예비통지 · FL NOC·owner-builder · WA 본드 $30k/$15k·GL $200k · 전 주 EPA RRP</td><td>1차 출처</td></tr>
+      <tr><td>공종 taxonomy</td><td>63항목(low/mid/high·labor_share 0.52·qty 산식)</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><span class="tag i">INFER</span> 노무 스프레드가 1.83배인데 자재는 1.1배 — <em>"지역 편차 = 노무 편차"</em>다. 단일 flat range로는 구조적으로 표현 불가능하다. permit 요율·자재지수는 유도값(confidence 0.45~0.55)이라 UI에서 "추정" 배지가 강제된다.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="num">09</span>제품 기획</h2>
+  <p class="sub">사진 몇 장 → 15분 → 시공사급 해상도의 라인아이템 견적(P50/P80) → 검증 시공사 RFQ. 파일럿 CA·TX·FL.</p>
+  <h3>6가지 설계 원칙</h3>
+  <ol class="nums">
+    <li><strong>flat range 금지</strong> — 모든 금액은 라인아이템 합. 범위는 결과이지 입력이 아니다.</li>
+    <li><strong>근거 없는 숫자 금지</strong> — 단가 출처·수량 산식·신뢰도 필수. 없으면 "추정" 배지.</li>
+    <li><strong>정직한 정밀도</strong> — 못 아는 건 못 안다고. 실측 승격 경로.</li>
+    <li><strong>주가 1급 객체</strong> — 단가·permit·계약조항이 주소에 종속.</li>
+    <li><strong>비교 가능성</strong> — 모든 입찰이 같은 공종 코드. 항목 삭제 시 시스템이 표시.</li>
+    <li><strong>집주인 통제권</strong> — 무료 시작, 무로그인 첫 견적, 사진 삭제권.</li>
+  </ol>
+  <div class="grid2">
+    <div class="card"><h4>차별화</h4><ul><li>계약 전 자동 라인아이템</li><li>자재 SKU·등급 연동</li><li>주별 단가·permit·계약조항</li><li>근거·신뢰도 패널</li><li>RFQ 역경매·항목 정규화</li><li>변경주문도 같은 BOQ 재사용</li></ul></div>
+    <div class="card"><h4>수익화 순서</h4><ul><li>무료: 시안 3종 + 요약 견적</li><li>프리미엄 리포트 $29~79</li><li>시공사 SaaS $99~499/월</li><li>성사 수수료 2~5%(협의)</li><li>에스크로 0.5~1%</li><li>자재 어필리에이트 1~4%</li></ul></div>
+  </div>
+  <p class="note"><strong>숫자 목표:</strong> P50 대비 계약가 중위 오차 ≤ ±20% · 사진→첫 견적 15분 · 활성 시공사 300명 · 유료 전환 4%. <strong>비목표:</strong> 3D 실측 정밀도 경쟁, 자재 재고 보유, 50주 동시 출시.</p>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span>시스템 설계</h2>
+  <p class="sub">핵심은 <strong>가격 엔진의 순수성</strong>과 <strong>신뢰 게이트</strong>다. AI가 틀릴 수 있음을 구조로 인정한다.</p>
+  <pre><code>edge-api → project/vision/design/boq/rfq/contract svc
+pricing-core : I/O·시계·랜덤 없음, 입력=파라미터, 단위테스트 100%
+state-pack   : 해시 고정 불변 스냅샷으로 주입
+게이트 G1~G5 : 사진 품질→치수 신뢰도→시안 구조 보존→견적 승인→계약
+저신뢰(<0.5) : provisional + VerificationTask, RFQ·계약 차단</code></pre>
+  <div class="tablewrap"><table>
+    <thead><tr><th>산출물</th><th>규모</th></tr></thead>
+    <tbody>
+      <tr><td>JSON Schema 2020-12 엔티티</td><td>37 <code>$defs</code> (photo 신뢰도·permit allowance·저신뢰 notes 불변식 발화)</td></tr>
+      <tr><td>OpenAPI 3.1 경로</td><td>32 (operationId 35, 외부 $ref 79 전부 존재)</td></tr>
+      <tr><td>수용 테스트</td><td>97 ID, 불변식 추적 100%</td></tr>
+      <tr><td>프롬프트</td><td>5단계 체인(P1~P5) + 심사 J1, 각 출력 스키마</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">은폐조건은 각주가 아니라 <code>HIDDEN-101/102/103</code> allowance <em>라인</em>으로 총액 안에 들어간다. 사진 치수는 confidence ≤ 0.6으로 상한이 걸린다.</p>
+</section>
+
+<section id="s11">
+  <h2><span class="num">11</span>리스크·로드맵·결정</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>리스크</th><th>완화</th></tr></thead>
+    <tbody>
+      <tr><td>사진 치수 오차 → 과소견적</td><td>P80 상향·저신뢰 UI·실측 승격 강제·±20% 초과 무료 재견적</td></tr>
+      <tr><td>견적 배상 책임</td><td>"확정가 아님" 2단 구조, 보증은 시공사 계약에</td></tr>
+      <tr><td>시공사 공급·냉시작</td><td>지역당 8곳 사전 확보, 견적은 시공사 없이도 가치</td></tr>
+      <tr><td>규제 데이터 오류</td><td>1차 출처만, as_of 노출, 분기 법률 검토</td></tr>
+      <tr><td>리뷰 편향 재현</td><td>저평점 사유 요약, 실제 정산가 통계</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>4주</strong> 업로드·품질·치수·시안 3종·BOQ·가격엔진·근거 UI → <strong>8주</strong> RFQ·입찰 비교·계약 조항·에스크로 → <strong>12주</strong> 5개 주·시공사 SaaS.</p>
+  <div class="callout"><strong>PO 결정 4.</strong> ① 오차 허용선 ±20% 공식화 ② RFQ 익명화 강도(기본 zip3·창밖 유지) ③ 에스크로 Stripe Connect 우선 검토 ④ 4주 컷에서 거래를 빼고 정확도 검증 유지.</div>
+</section>
+
+<section id="s12">
+  <h2><span class="num">12</span>근거·한계</h2>
+  <ul>
+    <li><strong>원본:</strong> GraphQL introspection 1.25MB, JS 번들 41청크, 자재 카탈로그, 리뷰 85건 전수, 호스팅 헤더, PR/기사. 차단 목록 별도 기록.</li>
+    <li><strong>미확보:</strong> <code>getEstimate</code> 실수치(401, 로그인 필요) · 커미션 %(계약서 미공개) · Trustpilot/Reddit/Glassdoor/BBB(403) · 생성 모델명 · Studio 실캡처(Playwright 필요).</li>
+    <li><strong>추정 표기:</strong> 모든 주장에 FACT/INFER 태그와 확신도. 유도값은 <code>meta.unverified_fields</code> 등재.</li>
+    <li><strong>날짜:</strong> 2026-12-10 공개 페이지 기준. 금액은 구속력 없는 시드.</li>
+  </ul>
+  <div class="callout ok"><strong>UI 시안 v2 · 계약 어시스턴트 추가.</strong> 시공사 계약서를 AI가 읽고 위험·대안 문구·수정 요청서를 만드는 화면까지 포함한 16화면 시안과, Block 플래너를 직접 걸어가며 찍은 6단계 증거를 올렸습니다. 앱 화면 9개(촬영→측정→시안→항목견적→입찰) 인터랙티브 프로토타입과, Block 플래너를 직접 걸어가며 찍은 6단계 증거를 함께 올렸습니다. → <a href="../prototype/index.html"><b>시안 열기</b></a> · <a href="../prototype/block-flow.html"><b>Block 실제 퍼널 보기</b></a> · <a href="../prototype/clauses.html"><b>계약 조항 라이브러리(19종·영/한)</b></a></div>
+<p class="note"><strong>원문 전체:</strong> <a href="../full/EXEC-SUMMARY.md">경영진 요약</a> · <a href="../full/PRD-ko.md">기획서 19장</a> · <a href="../full/BLOCK-TEARDOWN.md">Block 역기획 전체</a> · <a href="../full/STATE-COST-MODEL.md">주별 단가·규제 모델</a> · <a href="https://github.com/BankofJesus/renovation-report">저장소</a> (설계 14종·증거 160건은 로컬 패키지에 있음)</p>
+</section>
+
+<footer>
+  <p><strong>리노베이션 견적 앱 역기획·기획 패키지</strong> · 2026-12-10 · Lead + 4개 리서치 에이전트</p>
+  <p class="fine">Block Renovation 및 각 사 상표는 각 소유자에 귀속. 수치는 공개 아티팩트 기준이며 투자·법률 자문이 아니다.</p>
+</footer>
+
+</main>
+</body>
+</html>
