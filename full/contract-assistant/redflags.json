@@ -1,0 +1,558 @@
+{
+  "meta": {
+    "schema_version": "1.0",
+    "rule_count": 23,
+    "locale": "en-US+ko-KR",
+    "scoring": {
+      "base": 100,
+      "weights": {
+        "critical": 12,
+        "major": 5,
+        "minor": 2
+      },
+      "coverage_penalty_per_missing_clause": 3,
+      "coverage_floor": 14,
+      "coverage_penalty_cap": 42,
+      "floor": 0,
+      "critical_gate_cap": 64,
+      "bands": [
+        {
+          "min": 85,
+          "band": "ready",
+          "label_en": "Ready to sign with notes",
+          "label_ko": "메모 후 서명 가능"
+        },
+        {
+          "min": 65,
+          "band": "conditional",
+          "label_en": "Sign only after fixes",
+          "label_ko": "수정 후 서명"
+        },
+        {
+          "min": 40,
+          "band": "weak",
+          "label_en": "Needs rework",
+          "label_ko": "재작성 필요"
+        },
+        {
+          "min": 0,
+          "band": "not-ready",
+          "label_en": "Do not sign yet",
+          "label_ko": "아직 서명 불가"
+        }
+      ],
+      "formula": "score = max(0, 100 - (12*critical_open + 5*major_open + 2*minor_open) - 3*max(0, 14 - present_clauses)); score capped at 64 if any critical rule is open"
+    },
+    "note": "Not legal advice. Rule ids are stable; see RED-FLAGS.md for detector semantics."
+  },
+  "rules": [
+    {
+      "id": "missing-scope-schedule",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "scope-of-work-and-deliverables"
+      },
+      "message_en": "The contract has no itemised scope schedule. A one-line description lets the contractor decide what is included.",
+      "message_ko": "계약서에 항목별 공사 범위표(별첨 A)가 없습니다. 한 줄 설명만 있으면 무엇이 포함되는지 시공사가 정합니다.",
+      "fix_en": "Attach Schedule A: room, item, brand, model, finish, quantity, and initial each page.",
+      "fix_ko": "별첨 A를 붙이세요: 공간·항목·브랜드·모델·마감·수량을 적고 모든 페이지에 서명하세요.",
+      "question_en": "Can we turn the scope into a room-by-room priced schedule before signing?",
+      "question_ko": "서명 전에 공사 범위를 공간별 가격표로 바꿀 수 있나요?",
+      "clause_id": "scope-of-work-and-deliverables",
+      "state_refs": [
+        "CA-BPC-7159-WRITTEN-SCOPE"
+      ]
+    },
+    {
+      "id": "scope-under-200-chars",
+      "category": "ambiguous",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "text_length",
+        "clause_id": "scope-of-work-and-deliverables",
+        "max_chars": 200
+      },
+      "message_en": "The scope description is under 200 characters. Short scope text cannot support a fixed price.",
+      "message_ko": "공사 범위 설명이 200자 미만입니다. 짧은 범위 문구로는 고정 가격을 뒷받침할 수 없습니다.",
+      "fix_en": "Expand the scope to at least one line per room and per trade.",
+      "fix_ko": "범위를 공간별·공종별로 각각 한 줄 이상 적으세요.",
+      "question_en": "Which tasks sit inside this sentence, and which sit outside it?",
+      "question_ko": "이 문장 안에 들어가는 일과 밖에 있는 일은 각각 무엇인가요?",
+      "clause_id": "scope-of-work-and-deliverables",
+      "state_refs": []
+    },
+    {
+      "id": "no-exclusions",
+      "category": "missing",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "exclusions-and-owner-supplied-items"
+      },
+      "message_en": "The contract never states exclusions. Everything left out becomes a priced change order.",
+      "message_ko": "계약서에 제외 범위가 없습니다. 빠진 일은 모두 유료 변경 공사가 됩니다.",
+      "fix_en": "Add Schedule B listing excluded work and owner-supplied items.",
+      "fix_ko": "별첨 B를 붙여 제외 공사와 소유자 지급 품목을 적으세요.",
+      "question_en": "Is demolition, hauling, paint, and trim included or excluded?",
+      "question_ko": "철거·반출·도장·몰딩은 포함인가요, 제외인가요?",
+      "clause_id": "exclusions-and-owner-supplied-items",
+      "state_refs": []
+    },
+    {
+      "id": "deposit-over-20pct",
+      "category": "unfavorable",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "numeric_threshold",
+        "clause_id": "deposit-cap",
+        "metric": "deposit_pct",
+        "op": "gt",
+        "value": 20
+      },
+      "message_en": "The deposit is above 20 percent of the price. Loss risk sits on the owner before work starts.",
+      "message_ko": "선금이 계약가의 20퍼센트를 넘습니다. 공사 전 손실 위험이 소유자에게 있습니다.",
+      "fix_en": "Negotiate the deposit down to 10 percent, or to the state cap where one exists.",
+      "fix_ko": "선금을 10퍼센트로 낮추거나, 상한이 있는 주에서는 그 상한까지 낮추세요.",
+      "question_en": "What does the deposit pay for on day one, and can it drop to 10 percent?",
+      "question_ko": "선금은 첫날 무엇에 쓰이나요? 10퍼센트로 낮출 수 있나요?",
+      "clause_id": "deposit-cap",
+      "state_refs": [
+        "CA-BPC-7159-DEPOSIT-CAP"
+      ]
+    },
+    {
+      "id": "missing-deposit-cap",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "deposit-cap"
+      },
+      "message_en": "No deposit clause. Nothing caps what the contractor may demand at signing.",
+      "message_ko": "선금 조항이 없습니다. 서명할 때 요구할 수 있는 금액에 상한이 없습니다.",
+      "fix_en": "Insert a deposit line with a percentage and a dollar cap.",
+      "fix_ko": "선금 항목에 비율과 달러 상한을 함께 적어 넣으세요.",
+      "question_en": "How much deposit do you need, and what is it spent on?",
+      "question_ko": "선금이 얼마나 필요하고, 어디에 쓰이나요?",
+      "clause_id": "deposit-cap",
+      "state_refs": [
+        "CA-BPC-7159-DEPOSIT-CAP"
+      ]
+    },
+    {
+      "id": "payment-no-milestones",
+      "category": "ambiguous",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "contract-price-and-payment-schedule"
+      },
+      "message_en": "No payment schedule tied to finished work. The owner may pay for work not yet done.",
+      "message_ko": "완료된 공사에 연동된 지급 일정이 없습니다. 아직 안 한 공사에 돈을 낼 수 있습니다.",
+      "fix_en": "Build a schedule of payments where each line names the work that must finish first.",
+      "fix_ko": "각 회차마다 먼저 끝나야 하는 공사를 적은 지급 일정을 만드세요.",
+      "question_en": "What work must be finished before each payment?",
+      "question_ko": "각 지급 전에 어떤 공사가 끝나야 하나요?",
+      "clause_id": "contract-price-and-payment-schedule",
+      "state_refs": [
+        "CA-BPC-7159-PRICE-SCHEDULE",
+        "NY-GBL-771-PROGRESS-PAYMENTS"
+      ]
+    },
+    {
+      "id": "price-not-fixed",
+      "category": "ambiguous",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "contract-price-and-payment-schedule",
+        "patterns": [
+          "estimate only",
+          "approximate price",
+          "price subject to",
+          "plus materials",
+          "cost plus"
+        ]
+      },
+      "message_en": "The price is not a fixed contract price. The final bill can move without a change order.",
+      "message_ko": "가격이 고정 계약가가 아닙니다. 변경주문서 없이도 최종 청구액이 움직일 수 있습니다.",
+      "fix_en": "State a fixed total in dollars and cents, and name the only items that may change it.",
+      "fix_ko": "총액을 달러와 센트로 고정하고, 금액을 바꿀 수 있는 항목만 따로 적으세요.",
+      "question_en": "Is this total fixed, and what exactly can move it?",
+      "question_ko": "이 총액이 고정인가요? 그렇다면 무엇이 이 금액을 바꿀 수 있나요?",
+      "clause_id": "contract-price-and-payment-schedule",
+      "state_refs": []
+    },
+    {
+      "id": "change-order-verbal",
+      "category": "unfavorable",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "change-order-procedure",
+        "patterns": [
+          "verbal change",
+          "oral change",
+          "in the field",
+          "as directed by the contractor",
+          "to be determined later"
+        ]
+      },
+      "message_en": "The contract allows verbal or field-directed changes. Unwritten changes are hard to prove.",
+      "message_ko": "계약서가 구두 변경이나 현장 지시 변경을 허용합니다. 서면이 없는 변경은 입증이 어렵습니다.",
+      "fix_en": "Require a signed written change order before any changed work starts.",
+      "fix_ko": "변경 공사를 시작하기 전에 서면 변경주문서 서명을 받도록 하세요.",
+      "question_en": "Do you start a change before I sign the change order?",
+      "question_ko": "제가 변경주문서에 서명하기 전에 공사를 시작하시나요?",
+      "clause_id": "change-order-procedure",
+      "state_refs": [
+        "CA-BPC-7159-CHANGE-ORDER"
+      ]
+    },
+    {
+      "id": "no-change-order-form",
+      "category": "missing",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "change-order-unit-prices"
+      },
+      "message_en": "No unit price list for extra work. Every small change needs a fresh negotiation.",
+      "message_ko": "추가 공사 단가표가 없습니다. 작은 변경마다 새로 협상해야 합니다.",
+      "fix_en": "Attach a unit price sheet with labour and material included.",
+      "fix_ko": "인건비와 자재비가 포함된 단가표를 첨부하세요.",
+      "question_en": "What is your rate for drywall, tile, and an added outlet?",
+      "question_ko": "석고보드, 타일, 콘센트 추가의 단가가 각각 얼마인가요?",
+      "clause_id": "change-order-unit-prices",
+      "state_refs": []
+    },
+    {
+      "id": "no-completion-date",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "schedule-and-start-date"
+      },
+      "message_en": "No completion date and no definition of substantial completion.",
+      "message_ko": "완공일과 실질 완공의 정의가 없습니다.",
+      "fix_en": "Insert both a start date and a completion date, and define substantial completion.",
+      "fix_ko": "착공일과 완공일을 적고, 실질 완공을 정의하세요.",
+      "question_en": "What is the completion date, and what counts as complete?",
+      "question_ko": "완공일이 언제이고, 어느 상태를 완공으로 보나요?",
+      "clause_id": "schedule-and-start-date",
+      "state_refs": [
+        "CA-BPC-7159-START-COMPLETION",
+        "NY-GBL-771-DATES"
+      ]
+    },
+    {
+      "id": "no-liquidated-damages",
+      "category": "missing",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "delay-and-liquidated-damages"
+      },
+      "message_en": "No late-completion credit. The completion date carries no cost for the contractor.",
+      "message_ko": "지연 지체상금이 없습니다. 완공일을 어겨도 시공사에 비용이 생기지 않습니다.",
+      "fix_en": "Add a per-day credit with a cap and a short list of excused delays.",
+      "fix_ko": "하루당 지체상금과 상한, 면제 사유 목록을 넣으세요.",
+      "question_en": "What per-day credit applies if the job runs late?",
+      "question_ko": "공사가 늦어지면 하루당 얼마를 깎나요?",
+      "clause_id": "delay-and-liquidated-damages",
+      "state_refs": []
+    },
+    {
+      "id": "owner-pulls-permits",
+      "category": "unfavorable",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "permit-and-licence-responsibility",
+        "patterns": [
+          "owner shall obtain all permits",
+          "owner is responsible for permits",
+          "permits by owner",
+          "owner shall secure permits"
+        ]
+      },
+      "message_en": "The owner is named as the permit holder. The owner becomes the owner-builder of record.",
+      "message_ko": "허가 명의가 소유자로 되어 있습니다. 소유자가 기록상 건축주가 됩니다.",
+      "fix_en": "Move permit duty and permit fees to the contractor unless the owner wants owner-builder status.",
+      "fix_ko": "소유자가 건축주 신분을 원하는 경우가 아니면 허가 의무와 수수료를 시공사로 옮기세요.",
+      "question_en": "Will the permit sit in your name and will you pay the fees?",
+      "question_ko": "허가를 시공사 이름으로 받고 수수료도 내시나요?",
+      "clause_id": "permit-and-licence-responsibility",
+      "state_refs": [
+        "FL-489-103-OWNER-BUILDER",
+        "CA-BPC-7159-LICENSE-NUMBER",
+        "WA-RCW-1827-REGISTRATION"
+      ]
+    },
+    {
+      "id": "no-licence-number",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "regex_absent",
+        "clause_id": "permit-and-licence-responsibility",
+        "patterns": [
+          "licen[cs]e\\s*(no\\.?|number|#)\\s*[:#]?\\s*[A-Z0-9-]{4,}"
+        ]
+      },
+      "message_en": "No licence or registration number on the contract. The owner cannot check standing.",
+      "message_ko": "계약서에 면허·등록 번호가 없습니다. 소유자가 정상 면허인지 조회할 수 없습니다.",
+      "fix_en": "Print the licence number and classification next to the contractor's legal name.",
+      "fix_ko": "시공사 법인명 옆에 면허 번호와 면허 종류를 인쇄하세요.",
+      "question_en": "What is your licence number and classification?",
+      "question_ko": "면허 번호와 면허 종류가 어떻게 되나요?",
+      "clause_id": "permit-and-licence-responsibility",
+      "state_refs": [
+        "CA-BPC-7159-LICENSE-NUMBER",
+        "NY-GBL-771-LICENSE",
+        "WA-RCW-1827-REGISTRATION"
+      ]
+    },
+    {
+      "id": "no-lien-waiver-clause",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "lien-waivers-and-releases"
+      },
+      "message_en": "No lien waiver mechanism. Subcontractors can lien the house after the owner has paid.",
+      "message_ko": "유치권 포기서 장치가 없습니다. 소유자가 다 갚아도 하도급이 집에 유치권을 걸 수 있습니다.",
+      "fix_en": "Condition each payment on a signed conditional waiver, and require a final unconditional waiver plus bills-paid affidavit.",
+      "fix_ko": "회차 지급마다 조건부 포기서를 조건으로 걸고, 잔금 때 무조건부 최종 포기서와 미지급금 없음 확인서를 받으세요.",
+      "question_en": "Will you give a conditional waiver with every payment?",
+      "question_ko": "회차 지급마다 조건부 포기서를 주시겠어요?",
+      "clause_id": "lien-waivers-and-releases",
+      "state_refs": [
+        "CA-CIV-8132-CONDITIONAL-WAIVER",
+        "TX-PROP-53-284-WAIVER",
+        "WA-RCW-6004-LIEN"
+      ]
+    },
+    {
+      "id": "unconditional-waiver-only",
+      "category": "unfavorable",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "lien-waivers-and-releases",
+        "patterns": [
+          "unconditional waiver",
+          "waives all liens",
+          "final waiver upon request"
+        ]
+      },
+      "message_en": "Only unconditional waivers appear. A waiver signed before payment clears kills lien rights.",
+      "message_ko": "무조건부 포기서만 있습니다. 지급 완료 전에 서명한 포기서는 유치권을 소멸시킵니다.",
+      "fix_en": "Use the statutory conditional waiver form for progress payments.",
+      "fix_ko": "회차 지급에는 법정 조건부 포기서 서식을 쓰세요.",
+      "question_en": "Is the progress waiver conditional on the cheque clearing?",
+      "question_ko": "회차 포기서는 수표 결제 완료를 조건으로 하나요?",
+      "clause_id": "lien-waivers-and-releases",
+      "state_refs": [
+        "CA-CIV-8132-CONDITIONAL-WAIVER",
+        "TX-PROP-53-284-WAIVER"
+      ]
+    },
+    {
+      "id": "no-insurance",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "insurance-and-bond"
+      },
+      "message_en": "No liability or workers compensation requirement. Accident loss lands on the owner.",
+      "message_ko": "배상책임·산재보험 요건이 없습니다. 사고 손해가 소유자에게 옵니다.",
+      "fix_en": "Require liability certificates naming the owner as additional insured, plus workers compensation.",
+      "fix_ko": "소유자를 추가 피보험자로 한 배상책임 증서와 산재보험을 요구하세요.",
+      "question_en": "Can I have your insurance certificates before day one?",
+      "question_ko": "첫날 전에 보험 증서를 받을 수 있나요?",
+      "clause_id": "insurance-and-bond",
+      "state_refs": [
+        "WA-RCW-1827-BOND-INSURANCE",
+        "CA-BPC-7159-CGL-NOTICE"
+      ]
+    },
+    {
+      "id": "no-cancellation-notice",
+      "category": "missing",
+      "severity": "critical",
+      "weight": 12,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "termination-and-right-to-cancel"
+      },
+      "message_en": "No right-to-cancel notice. The owner loses the cooling-off window in cancel-right states.",
+      "message_ko": "철회권 고지가 없습니다. 철회권이 있는 주에서 숙려 기간을 잃습니다.",
+      "fix_en": "Attach the statutory cancellation notice with a detachable form and a signature line.",
+      "fix_ko": "법정 철회 고지서와 분리 가능한 해지 양식, 서명란을 첨부하세요.",
+      "question_en": "Where is the three-day cancellation notice in this contract?",
+      "question_ko": "3일 철회권 고지는 계약서 어디에 있나요?",
+      "clause_id": "termination-and-right-to-cancel",
+      "state_refs": [
+        "CA-BPC-7159-CANCEL-3DAY",
+        "NY-GBL-771-CANCEL-3DAY"
+      ]
+    },
+    {
+      "id": "one-sided-termination",
+      "category": "unfavorable",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "termination-and-right-to-cancel"
+      },
+      "message_en": "Only the contractor may terminate. The owner cannot exit a failing job.",
+      "message_ko": "시공사만 해지할 수 있습니다. 소유자는 잘못된 공사에서 빠져나올 수 없습니다.",
+      "fix_en": "Add owner termination for cause after written notice and a cure period.",
+      "fix_ko": "서면 통지와 시정 기간 뒤 소유자가 사유 해지할 수 있게 하세요.",
+      "question_en": "How can I end the contract if the work stalls?",
+      "question_ko": "공사가 멈추면 계약을 어떻게 끝낼 수 있나요?",
+      "clause_id": "termination-and-right-to-cancel",
+      "state_refs": []
+    },
+    {
+      "id": "arbitration-fee-shift",
+      "category": "unfavorable",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "dispute-resolution",
+        "patterns": [
+          "owner shall pay all arbitration",
+          "arbitration fees shall be borne by owner",
+          "sole cost of the owner"
+        ]
+      },
+      "message_en": "The owner bears all arbitration cost. Small claims become uneconomic to pursue.",
+      "message_ko": "중재 비용을 소유자가 모두 부담합니다. 작은 청구는 진행할수록 손해입니다.",
+      "fix_en": "Split the filing fee or let the contractor advance it, and keep small-claims court.",
+      "fix_ko": "신청료를 나누거나 시공사가 선납하게 하고, 소액재판권은 유지하세요.",
+      "question_en": "Who pays the arbitration filing fee?",
+      "question_ko": "중재 신청료는 누가 내나요?",
+      "clause_id": "dispute-resolution",
+      "state_refs": []
+    },
+    {
+      "id": "allowance-no-cap",
+      "category": "ambiguous",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "regex_absent",
+        "clause_id": "materials-and-allowances",
+        "patterns": [
+          "allowance\\s*(of|:)?\\s*\\$\\s?[0-9,]+"
+        ]
+      },
+      "message_en": "Allowances carry no dollar figure. Finish selections become open-ended charges.",
+      "message_ko": "예산 허용액에 금액이 없습니다. 마감재 선택이 무제한 청구가 됩니다.",
+      "fix_en": "Put a dollar cap and a brand on every allowance, and return unused money to the owner.",
+      "fix_ko": "모든 예산 허용액에 금액 상한과 브랜드를 적고, 남은 돈은 소유자에게 돌려주게 하세요.",
+      "question_en": "What dollar cap applies to the tile allowance?",
+      "question_ko": "타일 예산 상한이 얼마인가요?",
+      "clause_id": "materials-and-allowances",
+      "state_refs": []
+    },
+    {
+      "id": "vague-word-present",
+      "category": "ambiguous",
+      "severity": "minor",
+      "weight": 2,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "scope-of-work-and-deliverables",
+        "patterns": [
+          "as needed",
+          "as required",
+          "and/or",
+          "TBD",
+          "to be determined",
+          "reasonable",
+          "approximately",
+          "miscellaneous",
+          "and so on"
+        ]
+      },
+      "message_en": "Vague words stand in for a number or a list. Each one hides a later argument.",
+      "message_ko": "모호한 표현이 숫자나 목록 자리에 있습니다. 하나하나가 나중의 분쟁이 됩니다.",
+      "fix_en": "Replace each vague phrase with a quantity, a range, or a named product.",
+      "fix_ko": "모호한 표현을 수량, 범위, 또는 제품명으로 바꾸세요.",
+      "question_en": "Which items do 'as needed' and 'miscellaneous' cover here?",
+      "question_ko": "여기서 '필요시'와 '기타'는 어떤 항목을 말하나요?",
+      "clause_id": "scope-of-work-and-deliverables",
+      "state_refs": []
+    },
+    {
+      "id": "pay-when-paid",
+      "category": "unfavorable",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "phrase_pattern",
+        "clause_id": "contract-price-and-payment-schedule",
+        "patterns": [
+          "pay when paid",
+          "pay if paid",
+          "when owner is paid",
+          "after lender disburses"
+        ]
+      },
+      "message_en": "Payment is tied to a third party's money. The owner may wait for the lender.",
+      "message_ko": "지급이 제3자의 자금에 연동됩니다. 대출 기관 지급까지 기다릴 수 있습니다.",
+      "fix_en": "Add a backstop date, such as 10 days after lender disbursement.",
+      "fix_ko": "대출 지급 후 10일처럼 최종 지급 기한을 함께 넣으세요.",
+      "question_en": "If the lender is slow, when do you still expect payment?",
+      "question_ko": "대출 실행이 늦어지면 언제까지 지급을 기대하시나요?",
+      "clause_id": "contract-price-and-payment-schedule",
+      "state_refs": []
+    },
+    {
+      "id": "final-payment-before-punchlist",
+      "category": "unfavorable",
+      "severity": "major",
+      "weight": 5,
+      "detector": {
+        "type": "missing_clause",
+        "clause_id": "final-completion-and-warranty-transfer"
+      },
+      "message_en": "Final payment falls due before a cleared punch list. Repair leverage disappears.",
+      "message_ko": "하자 목록 정리 전에 잔금이 지급됩니다. 보수 요구 수단이 사라집니다.",
+      "fix_en": "Hold at least 5 percent until the punch list is cleared and documents are handed over.",
+      "fix_ko": "하자 목록 정리와 서류 인계 전까지 최소 5퍼센트를 유보하세요.",
+      "question_en": "How much do you hold back until the punch list is done?",
+      "question_ko": "하자 목록이 끝날 때까지 얼마를 유보하나요?",
+      "clause_id": "final-completion-and-warranty-transfer",
+      "state_refs": [
+        "CA-CIV-8132-CONDITIONAL-WAIVER"
+      ]
+    }
+  ]
+}
