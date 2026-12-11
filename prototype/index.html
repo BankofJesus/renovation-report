@@ -3,10 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta property="og:type" content="website">
-<meta property="og:title" content="RENOITEM — 사진→시안→항목견적 앱 UI 시안">
-<meta property="og:description" content="핸드폰 사진으로 치수를 재고, 32개 라인아이템 견적과 시공사 입찰까지. 9화면 인터랙티브 프로토타입.">
-<meta name="twitter:card" content="summary">
 <title>RENOITEM — 사진→시안→항목견적 앱 시안</title>
 <meta name="description" content="핸드폰 사진으로 치수 재고, 견적 항목을 뜯어보고, 시공사 입찰까지 가는 리노베이션 앱 UI 시안.">
 <style>
@@ -309,6 +305,153 @@ p{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--ink2)}
         <p class="small">항목·이력·보증을 함께 보세요. 총액만 낮은 견적이 최종가가 아닙니다.</p>
       </section>
 
+
+      <!-- 10 계약 준비 -->
+      <section class="screen" data-t="계약 준비">
+        <span class="eyebrow">계약 도우미 · 1/4</span>
+        <h2>견적을 계약서로</h2>
+        <p>32개 항목이 그대로 계약의 공사범위가 됩니다. 빠진 항목이 없나 먼저 확인하세요.</p>
+        <div class="card">
+          <div class="kv"><span>공사범위</span><b>32개 항목 · 7개 공종</b></div>
+          <div class="kv"><span>계약 당사자</span><b>집주인 ↔ 시공사 C</b></div>
+          <div class="kv"><span>계약가</span><b id="v-contract2">—</b></div>
+          <div class="kv"><span>지급 일정</span><b>4단계 · 에스크로</b></div>
+        </div>
+        <h3>제외범위 (명시 필수)</h3>
+        <div class="card">
+          <div class="kv"><span>가전 구매·설치</span><span class="flag warn">제외</span></div>
+          <div class="kv"><span>구조 보강 (필요 시 별도)</span><span class="flag warn">제외</span></div>
+          <div class="kv"><span>석면·납 제거</span><span class="flag bad">조건부</span></div>
+        </div>
+        <p class="small">“제외”를 안 쓰면 나중에 “그것도 포함인 줄” 분쟁이 됩니다. 은폐조건은 이미 견적에 라인으로 들어가 있어요.</p>
+      </section>
+
+      <!-- 11 쉬운 말 -->
+      <section class="screen" data-t="쉬운 말">
+        <span class="eyebrow">계약 도우미 · 2/4</span>
+        <h2>쉬운 말로 바꾸기</h2>
+        <p>법률 용어를 생활 문장으로. 원문·쉬운말·한국어를 나란히 봅니다.</p>
+        <div class="row" style="gap:6px;margin-bottom:8px"><span class="pill">원문</span><span class="pill ok">쉬운 말</span><span class="pill">한국어</span></div>
+        <div class="card">
+          <p class="small" style="margin:0 0 4px;color:var(--ink3)">원문</p>
+          <p style="font-size:12.5px;font-family:var(--mono)">“Contractor shall furnish all labor, materials and equipment necessary for the Work as described in Exhibit A, subject to allowances set forth herein.”</p>
+          <div class="hr"></div>
+          <p class="small" style="margin:0 0 4px;color:var(--ink3)">쉬운 말</p>
+          <p style="font-weight:700">“시공사는 첨부한 범위표의 공사를 사람과 자재로 끝까지 합니다. 자재는 정해진 금액 한도(allowance) 안에서 고릅니다.”</p>
+          <div class="row" style="margin-top:6px"><span class="pill ok">8학년 수준</span><span class="pill">문장 17단어</span></div>
+        </div>
+        <div class="card">
+          <p class="small" style="margin:0 0 4px;color:var(--ink3)">한국어 병기</p>
+          <p>“시공사는 범위표에 적힌 공사를 끝까지 수행하며, 자재는 정해진 한도액 안에서 선택합니다.”</p>
+          <p class="small" style="margin:6px 0 0">한국어는 이해용입니다. 법적 효력은 영어 원문에 있습니다.</p>
+        </div>
+        <div class="card"><div class="kv"><span>모호한 표현 탐지</span><b>3건</b></div>
+          <div class="kv"><span>“as needed” → “필요 시”</span><span class="flag warn">수정 제안</span></div>
+          <div class="kv"><span>“reasonable” → “합리적”</span><span class="flag warn">수정 제안</span></div></div>
+      </section>
+
+
+      <!-- 12b 계약서 리뷰 진입 -->
+      <section class="screen" data-t="계약서 리뷰">
+        <span class="eyebrow">리뷰 모드 · 1/3</span>
+        <h2>시공사 계약서,<br>AI가 먼저 읽습니다</h2>
+        <p>PDF나 사진으로 올리면 조항을 뽑아 위험한 곳만 짚고, 대안 문구와 질문을 만들어 드립니다.</p>
+        <div class="card" style="text-align:center;padding:22px 14px;border-style:dashed">
+          <div style="font-size:30px">⇪</div>
+          <b style="font-size:14px">계약서 올리기</b>
+          <p class="small" style="margin:4px 0 0">PDF · JPG · 20MB까지 · 스캔 사진 가능</p>
+        </div>
+        <div class="card">
+          <div class="kv"><span>문서</span><b>Contract_C_v2.pdf · 14p</b></div>
+          <div class="kv"><span>추출된 조항</span><b>31개</b></div>
+          <div class="kv"><span>우리 견적과 대조</span><b>범위 32개 중 27개 일치</b></div>
+        </div>
+        <p class="small">계약서는 저장 후 90일 뒤 삭제됩니다. 서명 전 문서만 올리세요.</p>
+      </section>
+
+      <!-- 12c 리뷰 결과 -->
+      <section class="screen" data-t="리뷰 결과">
+        <span class="eyebrow">리뷰 모드 · 2/3</span>
+        <h2>고칠 곳 6개</h2>
+        <p>심각 2 · 주의 4. 아래는 그중 2건입니다.</p>
+        <div class="card" style="border-color:#eccfcb">
+          <div class="row" style="justify-content:space-between"><b style="font-size:14px">§7.2 선금 40%</b><span class="flag bad">심각</span></div>
+          <p class="small" style="margin:6px 0;font-family:var(--mono)">“Deposit of forty percent (40%) due upon signing.”</p>
+          <p style="margin:6px 0 4px"><b>왜 문제:</b> 착공 전 40%는 CA 관행(10~15%)의 3배입니다. 시공사가 중단하면 회수 위험이 큽니다.</p>
+          <div class="card" style="background:var(--ok-soft);border-color:#c9ddcf;margin-top:8px">
+            <p class="small" style="margin:0 0 4px;color:var(--ok)"><b>대안 문구</b></p>
+            <p style="margin:0;font-size:13px">“Deposit of 15% due at signing. Next 25% at rough-in inspection. Balance per milestones in Exhibit B.”</p>
+          </div>
+          <div class="row" style="margin-top:8px"><span class="pill">질문 복사</span><span class="pill">수정 요청</span></div>
+        </div>
+        <div class="card" style="border-color:#eccfcb">
+          <div class="row" style="justify-content:space-between"><b style="font-size:14px">§12 변경주문 “시간+자재”</b><span class="flag bad">심각</span></div>
+          <p class="small" style="margin:6px 0;font-family:var(--mono)">“Change orders billed at prevailing time and materials rates.”</p>
+          <p style="margin:6px 0 4px"><b>왜 문제:</b> 단가표가 없으면 청구서를 검증할 수 없습니다. “T&amp;M”은 상한이 없습니다.</p>
+          <div class="card" style="background:var(--ok-soft);border-color:#c9ddcf;margin-top:8px">
+            <p class="small" style="margin:0 0 4px;color:var(--ok)"><b>대안 문구</b></p>
+            <p style="margin:0;font-size:13px">“Change orders require written approval before work, priced by the unit rates in Exhibit C. No T&amp;M without a not-to-exceed cap.”</p>
+          </div>
+        </div>
+        <div class="card"><div class="kv"><span>§9 보증 6개월</span><span class="flag warn">주의 · 12개월로</span></div>
+          <div class="kv"><span>§15 중재 전 소송 포기</span><span class="flag warn">주의 · 설명 필요</span></div>
+          <div class="kv"><span>§4 lien waiver 없음</span><span class="flag bad">심각 · 추가</span></div></div>
+      </section>
+
+      <!-- 12d 수정 요청서 -->
+      <section class="screen" data-t="수정 요청">
+        <span class="eyebrow">리뷰 모드 · 3/3</span>
+        <h2>수정 요청서</h2>
+        <p>그대로 보내면 됩니다. 조항 번호·대안 문구·사유가 함께 정리됩니다.</p>
+        <div class="card">
+          <div class="kv"><span>요청 6건 (심각 2·주의 4)</span><b>영문 + 한국어</b></div>
+          <div class="kv"><span>버전 비교</span><b>원문 v2 ↔ 수정안</b></div>
+          <div class="kv"><span>서명</span><b>수정 반영 전 보류</b></div>
+        </div>
+        <div class="card" style="background:var(--warn-soft);border-color:#eeddb9">
+          <p class="small" style="margin:0"><b>서명하지 마세요.</b> 심각 2건이 남아 있습니다. 시공사가 수정본을 보내면 이 화면에서 다시 대조합니다.</p>
+        </div>
+        <p class="small">AI 리뷰는 정보 제공이며 법률 자문이 아닙니다. 고액(예: $150k+)·분쟁 이력이 있으면 변호사 검토를 권합니다.</p>
+      </section>
+
+      <!-- 12 조항 설명 -->
+      <section class="screen" data-t="조항">
+        <span class="eyebrow">계약 도우미 · 3/4</span>
+        <h2>조항, 이게 무슨 뜻이죠?</h2>
+        <p>서명 전에 알아야 할 조항만 골랐습니다.</p>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><b style="font-size:14px">유치권·Lien waiver</b><span class="flag bad">꼭 확인</span></div>
+          <p style="margin:8px 0 4px"><b>뜻:</b> 자재상·하청이 임금을 못 받으면 내 집에 담보권(lien)을 걸 수 있습니다.</p>
+          <p style="margin:0 0 4px"><b>왜:</b> 시공사가 돈을 떼가도 내 집이 잡힐 수 있어요. 매달 “조건부 해제서”를 받아야 합니다.</p>
+          <p style="margin:0"><b>물어볼 것:</b> “조건부 lien waiver를 지급 때마다 주시나요?” / “하청·자재상 목록을 알려주세요.”</p>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><b style="font-size:14px">변경주문(Change order)</b><span class="flag warn">확인</span></div>
+          <p style="margin:8px 0 4px"><b>뜻:</b> 공사 중 범위가 바뀔 때 추가 금액을 정하는 절차입니다.</p>
+          <p style="margin:0 0 4px"><b>왜:</b> 말로 하면 나중에 금액 분쟁. 서면이어야 하고, 단가표가 있어야 합니다.</p>
+          <p style="margin:0"><b>물어볼 것:</b> “CO는 서면+제 단가 고지로만 진행되나요?”</p>
+        </div>
+        <p class="small">조항 14종 전체는 도우미 라이브러리에 있습니다. 모두 영/한 병기입니다.</p>
+      </section>
+
+      <!-- 13 위험 스캔 -->
+      <section class="screen" data-t="위험 스캔">
+        <span class="eyebrow">계약 도우미 · 4/4</span>
+        <h2>서명 전 점검</h2>
+        <p>계약 준비도 <b style="color:var(--accent)">68 / 100</b>. 치명 2건을 먼저 고치세요.</p>
+        <div class="meter" style="margin-bottom:10px"><i style="width:68%"></i></div>
+        <div class="card">
+          <div class="kv"><span><span class="flag bad">치명</span> 선금 상한 초과 (38%)</span><button class="info" data-note="deposit">i</button></div>
+          <div class="kv"><span><span class="flag bad">치명</span> lien waiver 조항 없음</span><button class="info" data-note="lien">i</button></div>
+          <div class="kv"><span><span class="flag warn">주의</span> 지연 지체 규정 없음</span><button class="info" data-note="delay">i</button></div>
+          <div class="kv"><span><span class="flag warn">주의</span> 하자보증 기간 미기재</span><button class="info" data-note="warranty">i</button></div>
+          <div class="kv"><span><span class="flag ok">양호</span> permit 책임 명시됨</span><span class="flag ok">통과</span></div>
+        </div>
+        <h3>협상 질문 6개 생성됨</h3>
+        <p class="small">“시공사에게 보내기”를 누르면 답변란과 함께 메시지로 정리됩니다. 답을 못 받은 항목은 빨갛게 남습니다.</p>
+        <div class="card"><div class="kv"><span>복사·전송</span><b>메시지 초안 저장</b></div></div>
+      </section>
+
       <!-- 9 -->
       <section class="screen" data-t="계약">
         <span class="eyebrow">계약</span>
@@ -428,6 +571,7 @@ for (const id of ['v-p50','v-p50b']) document.getElementById(id).textContent = w
 document.getElementById('v-p80').textContent = won(p80);
 const vc = document.getElementById('v-contract'); if (vc) vc.textContent = won(contract);
 const vs = document.getElementById('v-vs'); if (vs) vs.textContent = '−' + (((p80-contract)/p80*100).toFixed(1)) + '%';
+const vc2 = document.getElementById('v-contract2'); if (vc2) vc2.textContent = won(contract);
 
 /* ---------- nav ---------- */
 const screens = [...document.querySelectorAll('.screen')];
@@ -436,8 +580,8 @@ const dots = document.getElementById('dots');
 screens.forEach(() => dots.appendChild(document.createElement('i')));
 let idx = 0;
 const next = document.getElementById('next'), back = document.getElementById('back'), hint = document.getElementById('hint');
-const CTA = ['시작하기','사진 찍기','시안 보기','이 시안으로','견적 계산','준비 중…','검증 요청','입찰 보기','계약서 확인'];
-const HINT = ['무로그인 · 무료','평균 12분','AI 추정 · 실측 권장','P50/P80 표시','실시간 재계산','근거 확인','익명 발송','항목 정렬','주별 조항'];
+const CTA = ['시작하기','사진 찍기','시안 보기','이 시안으로','견적 계산','준비 중…','검증 요청','입찰 보기','계약서 만들기','쉬운 말로 바꾸기','계약서 리뷰','리뷰 결과','수정 요청서','조항 확인','점검 결과 보기','서명하기'];
+const HINT = ['무로그인 · 무료','평균 12분','AI 추정 · 실측 권장','P50/P80 표시','실시간 재계산','근거 확인','익명 발송','항목 정렬','범위=계약','8학년 수준','PDF 업로드','심각 2건','보내기 전 확인','영/한 병기','치명 2건','주별 조항']; 
 
 function render(){
   screens.forEach((s,i) => s.classList.toggle('on', i === idx));
@@ -466,7 +610,14 @@ const NOTES = [
   {t:'견적', b:'이 제품의 심장. 항목·수량·단가·신뢰도가 전부 보이고, 총액은 항목 합의 결과로만 표시됩니다. 단일 범위 카드는 없습니다.', boxes:[['ok','구조','은폐 조건 라인(HIDDEN-101~103)이 총액 안에 포함 → 변경주문 폭탄을 미리 가격에 넣음.'],['','P50/P80','P50은 중위, P80은 상한. 숫자 하나만 보여주지 않음.']]},
   {t:'검증', b:'저신뢰는 실측으로 승격합니다. 무엇이 나가는지(주소·사진·범위)를 발송 전에 보여줍니다.', boxes:[['ok','신뢰','익명 기본 + 실명 선택. 마스킹 결과를 발송 전 확인.']]},
   {t:'입찰', b:'모든 입찰을 같은 공종 코드로 정렬합니다. 누락·과다·단가 이상치를 시스템이 표시하고, 변경주문 이력과 보증을 함께 노출합니다.', boxes:[['warn','왜','총액만 낮은 견적이 최종가가 아님을 UI로 가르침.']]},
-  {t:'계약', b:'주별 필수 조항 삽입 상태를 체크리스트로 보여주고, 플랫폼 수수료를 항목으로 표기합니다.', boxes:[['ok','차이','Block은 약관에 “수수료 항목화 없음”. 여기선 2.5%를 화면에 씀.']]}
+  {t:'계약 준비', b:'견적을 그대로 계약의 범위표로 승격합니다. “제외범위”를 명시하게 강제해 나중의 “포함인 줄 알았다” 분쟁을 막습니다.', boxes:[['ok','왜','계약서는 견적의 항목을 물려받아야 대조가 됩니다. 별도 문서면 비교 불가.'],['','은폐조건','이미 견적 라인에 있어 계약에서도 사라지지 않습니다.']]},
+  {t:'쉬운 말', b:'법률 문어체를 생활 문장으로 바꾸고 원문과 병치합니다. 모호어(as needed·reasonable)를 자동 탐지합니다.', boxes:[['warn','한계','번역은 이해용. 법적 효력은 영어 원문에 있음을 화면에 고지.'],['ok','기준','8학년 수준, 20단어 이내, 수동태 회피.']]},
+  {t:'조항 설명', b:'조항마다 뜻·왜 중요·물어볼 질문 2개를 붙입니다. 설명을 읽고 서명하는 것이 이 화면의 목적입니다.', boxes:[['','범위','14종 라이브러리(유치권·변경주문·보증·해지·허가·지체 등) 중 위험도 높은 것부터.'],['ok','효과','“몰라서 서명”을 “알고 협상”으로.']]},
+  {t:'위험 스캔', b:'누락·모호·불리 조항을 점수화하고, 고칠 문구와 협상 질문을 생성합니다. 치명 항목은 서명 전 통과를 막습니다.', boxes:[['ok','가중치','선금 상한·lien waiver·보증·지체는 critical.']]},
+  {t:'계약서 리뷰', b:'이미 시공사가 계약서를 보냈을 때의 경로입니다. 업로드하면 조항을 추출해우리의 견적·범위와 대조합니다.', boxes:[['ok','왜','소비자는 14쪽 계약서를 다 읽지 못합니다. 조항 번호까지 짚어야 협상이 됩니다.'],['warn','범위','스캔 PDF·사진은 OCR 후 조항 단위로 분절. 표·부속서는 범위 대조에 사용.']]},
+  {t:'리뷰 결과', b:'원문 인용 → 왜 문제 → 대안 문구 3단으로 보여줍니다. “심각”은 서명 보류 사유가 됩니다.', boxes:[['warn','한계','AI 리뷰는 정보 제공. 고액·분쟁 시 변호사 검토 권고 고지.'],['ok','핵심','대안 문구를 그대로 복사해 요청할 수 있게 함.']]},
+  {t:'수정 요청서', b:'조항 번호·사유·대안을 묶어 메일 초안으로 만듭니다. 수정본이 오면 같은 화면에서 다시 대조합니다.', boxes:[['ok','루프','수정본 재업로드 → 재대조 → 잔여 심각 0이면 서명 활성.']]},
+  {t:'서명', b:'주별 필수 조항 삽입 상태, 계약가·수수료 항목, 에스크로 마일스톤을 한 화면에서 확인하고 서명합니다.', boxes:[['ok','차이','Block은 약관에 “수수료 항목화 없음”. 여기선 2.5%를 화면에 씀.'],['warn','고지','변호사법(UPL) 회피: 정보 제공이며 법률 자문 아님. 전자서명은 ESIGN/UETA 고지.']]}
 ];
 const nTitle = document.getElementById('nTitle'), nBody = document.getElementById('nBody'), nBoxes = document.getElementById('nBoxes');
 function notesFor(i){
@@ -481,7 +632,11 @@ const SHEET = {
   'area-mid': ['중심값', '치수 3안의 중앙. 견적 기준값이며 실측 시 대체됩니다.'],
   'area-hi': ['치수 상한', '창·문 간격과 카운터 길이로 역산. 130 sf. P80 계산에 반영.'],
   'sku': ['자재 근거', 'Home Depot 온라인 카탈로그 2026-11-28 · SKU 1003-472-991 · 세이지 / 셰이커 · lf당 $214 · 신선도 13일 · 대체재 4개.'],
-  'line': ['라인 근거', null]
+  'line': ['라인 근거', null],
+  'deposit': ['선금 상한', 'CA는 통상 10~15%. 38%는 과다. 자재 선주문 근거를 요구하거나 20%로 낮추세요.'],
+  'lien': ['lien waiver', '지급 때마다 조건부 해제서를 받고, 최종 지급은 무조건부 해제서와 교환하세요.'],
+  'delay': ['지체 규정', '착공일·완공일·지연 시 하루 $X를 명시하세요. 없으면 지연에도 보상이 없습니다.'],
+  'warranty': ['보증 기간', '최소 12개월. 지붕·방수는 24개월 이상 관행. 주별 최소값 미달 시 서명 차단.']
 };
 function openSheet(key, el){
   const [t, b] = SHEET[key] || ['근거',''];
