@@ -1,0 +1,379 @@
+{
+  "meta": {
+    "target": "houzz.com",
+    "angle": "technical architecture / infrastructure blackbox",
+    "captured_at_utc": "2026-12-14T00:52:00Z/2026-12-14T01:05:00Z",
+    "captured_at_local": "2026-12-13T16:52-17:05 America/Los_Angeles",
+    "method": "curl GET/HEAD with browser UA; Playwright WebKit 2370 for JS/network/rendering/CWV; dig; no auth, no POST bodies except 1 GraphQL probe",
+    "confidence_rubric": {
+      "A": "direct observation, repeated or cross-checked from 2+ independent artifacts",
+      "B": "single direct observation of the artifact itself",
+      "C": "inference tightly constrained by observed artifacts",
+      "D": "INFER / competing explanations remain"
+    },
+    "evidence_root": "research/houzz/evidence/",
+    "index": "research/houzz/evidence/captures/INDEX.md"
+  },
+  "notes": [
+    {
+      "id": "n01",
+      "layer": "edge-cdn",
+      "route": "GET https://www.houzz.com/",
+      "observation": "Response headers on every www.houzz.com document include `x-fastly-backend-ip-port: 151.101.41.51:443`, `alt-svc: h3=\":443\"`, and DNS for www/sk/st/tracking is CNAME houzz.map.fastly.net.",
+      "interpretation": "Traffic is terminated by Fastly (Varnish-family edge, HTTP/3 enabled), which then dials the origin. hzcdn asset hosts sit on the same Fastly map, so static and document traffic share the CDN vendor.",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/home_head.hdr", "captures/dns.txt"],
+      "infer": false
+    },
+    {
+      "id": "n02",
+      "layer": "origin-k8s",
+      "route": "GET /sitemap/v3/browse-photo/browse-photo_index_00.xml",
+      "observation": "`x-varnish-host: prod-main-eks`, `x-envoy-decorator-operation: varnish-static-svc.backend.svc.cluster.local:80/*`, `x-amz-server-side-encryption: AES256`.",
+      "interpretation": "Origin is Kubernetes on AWS EKS (host name literally prod-main-eks) with a Varnish 6.4 tier in front of app pods; static sitemaps are fetched from S3 (SSE-AES256) through a k8s service named varnish-static-svc in namespace backend.",
+      "confidence": "A",
+      "evidence": ["captures/sitemap_index.hdr", "captures/asset_img.hdr"],
+      "infer": false
+    },
+    {
+      "id": "n03",
+      "layer": "service-mesh",
+      "route": "multiple",
+      "observation": "`x-istio-vs` is emitted per route family and names the Istio VirtualService that handled it: jukwaa-vs-delegate (consumer pages), pro-growth-vs-delegate (Pro marketing/pricing), pro-solutions-vs-delegate (pro.houzz.com root), photo-browse-vs-delegate (/photos), prismic-cms-vs-delegate (/for-pros/*), ivy-documents-vs-delegate (/manage/d/*), ivy-ji-vs-delegate (/graphql-fed).",
+      "interpretation": "Istio service mesh with one VirtualService per bounded context/team; the vs name is effectively a public map of internal service decomposition (jukwaa = consumer monolith, ivy = Pro SaaS family, prismic-cms = CMS, photo-browse = new browse stack).",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/pro_landing.hdr", "captures/pro_host.hdr", "captures/photos_meta.html", "captures/feature_estimates.hdr", "captures/app_estimates.hdr", "captures/gql_fed_pro.hdr"],
+      "infer": false
+    },
+    {
+      "id": "n04",
+      "layer": "release-identity",
+      "route": "GET /",
+      "observation": "`hz-serverid: jukwaa-main-release202612101028439c661fae75-6b7b75bdc6-kms4b` (second sample `-ft2zd`, same release token). Asset URLs embed `version=20261210102843`, `/assets/en-US/20261210102843/…`, `etag: W/\"20261210102843\"`.",
+      "interpretation": "The release token is a build timestamp (2026-12-10T10:28:43) plus a 10-hex commit sha (9c661fae75), then a ReplicaSet hash and pod suffix. Consumer main, asset manifest and CDN URLs all derive from one immutable release stamp; deploys are frequent (different services stamped 20261207121415, 20261210052637, 20261210102843 within 3 days).",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/home_head.hdr", "captures/robots.hdr", "captures/asset_css.hdr", "captures/asset_manifest.hdr", "captures/feature_estimates.body"],
+      "infer": false
+    },
+    {
+      "id": "n05",
+      "layer": "canary",
+      "route": "GET /, /photos/*",
+      "observation": "Response headers carry `x-is-canary: false`; every response sets `hzmgcan=0; Max-Age=0` and `kcan=0; Max-Age=300`; photo routes additionally set `hzcan-photo-browse=0; Max-Age=300`.",
+      "interpretation": "A canary/experiment router reads short-lived `*can` cookies scoped per route family (mg = main global?, k = ?, photo-browse = browse) and sends the bucketed cohort to a canary pool; `x-is-canary` reports the outcome. Bucketing is sticky only 300 s and per surface, not global.",
+      "confidence": "C",
+      "evidence": ["captures/headers_home.txt", "captures/photos_meta.html", "captures/robots.hdr"],
+      "infer": true
+    },
+    {
+      "id": "n06",
+      "layer": "session-identity",
+      "route": "GET /",
+      "observation": "`x-jsid` is a 100-char base64 blob (decodes to 75 bytes, first bytes 0xd4e0 then UUID-like entropy) also reflected into `hz-ctx.CurrentUserStore.token.visitorId`; cookies `v`/`hzv` hold `1797209548_<uuid>_<32 hex>` with Expires 2094 (400 d TTL in browser), `hzv` Domain=.houzz.com; `vct=en-US-…` (365 d), `_csrf` random per response, `jdv`, `hzref`.",
+      "interpretation": "Visitor identity is server-minted and signed (x-jsid + HMAC-suffixed cookie), split across host-scoped `v` and domain-scoped `hzv` so Pro and consumer share one visitor id but not cookies; locale is a signed cookie too. The 32-hex suffix is a signature over the prefix (INFER: HMAC-SHA256 truncated), not a random id.",
+      "confidence": "B",
+      "evidence": ["captures/headers_home.txt", "captures/photos_meta.html", "home.html"],
+      "infer": true
+    },
+    {
+      "id": "n07",
+      "layer": "auth",
+      "route": "GET pro.houzz.com/, /manage/d/estimates",
+      "observation": "pro.houzz.com answers 302 to `https://www.houzz.com/j/pro-authex/pro?t=<JWT>`; JWT is RS256 with payload {\"ru\":\"<return url>\",\"host\":\"https://pro.houzz.com/j/authex/houzz\",\"iat\":…,\"exp\":…} (14 d). www-side `/j/pro-authex/pro` without token 302s to /pro.",
+      "interpretation": "Authentication is centralized on the consumer origin (jukwaa) and bridged to the Pro SaaS origin by a short-lived signed return-URL token — an auth-exchange gateway instead of shared cookie domain. pro.houzz.com is treated as untrusted-by-default and gated by the consumer app.",
+      "confidence": "A",
+      "evidence": ["captures/pro_host.hdr", "captures/authex.hdr", "captures/app_estimates.hdr"],
+      "infer": false
+    },
+    {
+      "id": "n08",
+      "layer": "bot-defense",
+      "route": "GET /photos/kitchen-ideas-and-designs-phbr0-bp~t_709",
+      "observation": "curl (Chrome or Googlebot UA) receives a 3 038-byte Fastly Compute challenge page: title `Client Challenge`, inlined hash-CSP (`script-src 'self' 'sha256-a9bHdQGv…'`), assets under `/_fs-ch-1T1wmsGaOgGaSxcX/`, cookie `_fs_ch_st_…; Max-Age=10; HttpOnly`, HTTP 200 not 403. Same route under WebKit loads the real page in one shot (200, app executes); a second browser navigation is served in 0.5 s with no challenge.",
+      "interpretation": "Fastly Compute@Edge client challenge (edge JS/bot scoring) protects high-value browse routes while marketing pages stay open; challenge assets are state-bound (direct GET → 400). Verdict is bound to a short-lived edge/state cookie + TLS session, solved in ~1 s by a real engine. Googlebot UA is challenged from a non-Google IP, so crawler allowlisting is by IP/ASN, not UA (INFER).",
+      "confidence": "A",
+      "evidence": ["captures/photos_kitchen.body", "captures/photos_canon.body", "captures/discussions.body", "captures/challenge_script.hdr", "captures/photos_googlebot.hdr"],
+      "infer": true
+    },
+    {
+      "id": "n09",
+      "layer": "cache-policy",
+      "route": "GET / home & photos",
+      "observation": "Home: `cache-control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0`, `pragma: no-cache`, and no `content-length` with `x-accel-buffering: no`. Same URL as Googlebot: `cache-control: public, max-age=600`. Photo page: `private, no-store`. Static assets: `public, max-age=604800000, immutable`. Sitemaps: `max-age=2592000, s-maxage=2592000`. Images: `max-age=2592000, s-maxage=2592000`.",
+      "interpretation": "HTML is never edge-cached for browsers (personalized + streamed), but is edge-cached 10 min for Googlebot; the bot branch is keyed by `vary: User-Agent` and `x-is-bot`. Only immutable hashed assets and sitemaps/images get long TTLs — a deliberate 'no HTML caching for humans' policy.",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/home_googlebot.hdr", "captures/photos_meta.html", "captures/asset_css.hdr", "captures/sitemap_index.hdr", "captures/asset_img.hdr"],
+      "infer": false
+    },
+    {
+      "id": "n10",
+      "layer": "edge-security-headers",
+      "route": "GET / vs /photos/*",
+      "observation": "Home/Pro documents ship only `content-security-policy: frame-ancestors 'self'`, `x-frame-options: SAMEORIGIN`, HSTS preload, nosniff, noopen. Photo-browse documents ship a full CSP with nonce (`default-src 'self'`; explicit allowlist for gtm, doubleclick, googlesyndication, adtrafficquality, jsdelivr prebid, hzcdn), `frame-ancestors 'none'`, `x-frame-options: DENY`, `permissions-policy: geolocation=(), microphone=(), camera=()`, `referrer-policy: strict-origin-when-cross-origin`.",
+      "interpretation": "Security maturity is per-app, not platform-wide: the legacy monolith is XSS-permissive (only framing is constrained, inline script allowed), the new browse app is locked down with per-request nonces and an ad allowlist. CSP is generated server-side with the nonce baked into every script tag.",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/pro_meta.html", "captures/photos_meta.html"],
+      "infer": false
+    },
+    {
+      "id": "n11",
+      "layer": "rendering-home",
+      "route": "GET / (JS on vs off)",
+      "observation": "Home HTML is 943 KB served in one streamed response, containing the entire body. With JS disabled, 5 028 chars of body text render vs 5 500 with JS (91 %). Framework globals: `HZ`, `hzAsync {pendingScripts, firstScript}`, `hzRenderPage`, `hzAltInstance`; no React/Backbone/underscore globals; jQuery present; `<script id=\"hz-js-default\">` ships an ordered async loader (queues pendingScripts, `async=false`, `crossOrigin=anonymous`, `document.write` fallback).",
+      "interpretation": "Consumer pages are classic server-side rendered HTML with an in-house 2010s-era progressive loader; JS only enhances. There is no client-side framework runtime to hydrate — the 638 KB `hz-ctx` store dump plus the loader is a custom store/MVC architecture, and the jQuery 3.7.1 dependency is self-hosted. 'Hydration' here means store rehydration, not React hydration.",
+      "confidence": "A",
+      "evidence": ["home.html", "captures/home_nojs.json", "captures/home_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n12",
+      "layer": "rendering-split",
+      "route": "/photos/*, pro.houzz.com/*, /for-pros/*",
+      "observation": "Photo browse is a separate React app: `sk.hzcdn.com/jm/photos/static/{framework,design-system,tanstack,main}_*.bundle.js`, `__INITIAL_PROPS__`, `__REACT_QUERY_STATE__`, Sentry `sentry.javascript.react/11`, tRPC `/jm/photos/api/trpc/*`. Pro marketing is webpack chunked React (`runtime_*`, `vendor-react_*`, `vendor-graphql_*`, styled-components `sc-*`). /for-pros/* is Prismic CMS rendered through `prismic-cms`. Our tag is a mixed estate of 4 stacks under one domain.",
+      "interpretation": "Houzz is mid-migration to React micro-frontends ('jm' path prefix, per-app asset roots), while the consumer monolith remains jQuery+SSR. Different stacks are reached by path prefix, and each gets its own asset namespace and Istio VirtualService.",
+      "confidence": "A",
+      "evidence": ["captures/photos_js.json", "captures/photos_meta.html", "captures/pro_js.json", "captures/feature_estimates.body"],
+      "infer": false
+    },
+    {
+      "id": "n13",
+      "layer": "ssr-depth",
+      "route": "/photos canonical",
+      "observation": "Photo page HTML is 467 KB but yields only 260 chars of body text with JS off vs 13 956 with JS; `__INITIAL_PROPS__` is inlined and 21 `srcset`/image tags are server-rendered.",
+      "interpretation": "Photo browse is SSR-shell + CSR content: markup and props are server-rendered for SEO/crawlers (ImageGallery JSON-LD, canonical, rel=next), but visible text and grid are client-rendered, so no-JS users see little. Unlike home, the SSR here is a serialization transport, not HTML-first.",
+      "confidence": "A",
+      "evidence": ["captures/photos_nojs.json", "captures/photos_meta.html"],
+      "infer": false
+    },
+    {
+      "id": "n14",
+      "layer": "state-serialization",
+      "route": "GET /",
+      "observation": "`<script id=\"hz-ctx\" type=\"application/json\">` is 638 624 chars and holds `data.stores` with 38 named stores (MetaDataStore, PageStore, CurrentUserStore, ConsentsStore, EntitlementVersionsStore, Header/FooterStore, GoogleOneTapStore, LicensingStore, LazyLoadStore, …), each with `prereqs` and full data. CurrentUserStore carries `abTestSeed {userIdHash, ipHash, visitorIdHash, urlHash}` and `geoInfo {country, region, dma, postalCode, city, addr:IP, timeZone}`; PageStore carries `commandName`, `pageDescriptor.pageClass=Home`, `hzIsCached`, `csrfToken`, `visitorIntent`. `HZ.ctx` re-parses it before the app boots.",
+      "interpretation": "Server precomputes every store the page needs (a command/pageClass front controller) and serializes the whole context instead of per-endpoint fetches. Personalization (geo, A/B seed, entitlements) is resolved server-side into that context; client refreshes individual stores over /j/ajax/*. Cost: ~two-thirds of the HTML weight is context, uncached, per visitor.",
+      "confidence": "A",
+      "evidence": ["home.html", "captures/home_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n15",
+      "layer": "a-b-testing",
+      "route": "/photos, home",
+      "observation": "`abTestSeed` hashes sit in the context; photo `__INITIAL_PROPS__.abTests` names live experiments with assigned variants (`dweb_popular_filters=variant1`, `dweb_browse_popular_filters_tail=treatment`, `contactProEntry=treatment`), plus `adSlotOutcome {experimentKey: 'ln_ai_photo_browse_inhouse_fallback', experimentVariant: 'control'}`. Mutiny personalization script on Pro pages (`client-registry.mutinycdn.com`).",
+      "interpretation": "Experiments are bucketed server-side from salted IP/visitor hashes and delivered as props; no client-side A/B SDK decides the variant. Ad layout itself is an experiment dimension (`adSlotOutcome`).",
+      "confidence": "A",
+      "evidence": ["home.html", "captures/photos_meta.html", "captures/pro_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n16",
+      "layer": "api-legacy",
+      "route": "/j/*",
+      "observation": "Legacy endpoints are verbs in the path: `/j/ajax/setVisitorProperty`, `/j/ajax/searchSuggest`, `/j/ajax/professionals/get-search-location`, `/j/ajax/consents`, `/j/project-match/get-popular-services`, `/uiLoggerAjax`, `/j/pxy/webSocketsAjax`, `/j/pro-authex/pro`. `get-search-location` returns 403 `Not an AJAX request` with a plain GET and 200 JSON with `X-Requested-With: XMLHttpRequest`; `get-popular-services` GET → 503 (POST-only).",
+      "interpretation": "A monolithic front controller (`/j/` = jukwaa actions) with XHR-gated handlers, JSON produced by handler methods rather than REST resources. `pxy/webSocketsAjax` is an HTTP long-poll proxy in front of a websocket service; `/uiLoggerAjax` is a client-side telemetry sink.",
+      "confidence": "B",
+      "evidence": ["captures/api_searchloc.hdr", "captures/ajax_searchloc.hdr", "captures/api_popular.hdr", "captures/home_js.json", "captures/pro_js.json"],
+      "infer": true
+    },
+    {
+      "id": "n17",
+      "layer": "api-modern",
+      "route": "/jm/photos/api/trpc/*, /graphql-fed",
+      "observation": "tRPC batch endpoints (`/jm/photos/api/trpc/browse.getAds?input=…`, `ads.getProEventTrackings?batch=1&input=…`, `/jm/photos/api/i18n`) return JSON Zod validation errors (`invalid_type`, `path:['sourceSpaceIds']`). `/graphql-fed` is POST-only (`Cannot GET`, Express error body, `ivy-ji-vs`), anonymous POST 302s to `/`.",
+      "interpretation": "New surfaces use typed RPC (tRPC + Zod) for internal page data and a federated GraphQL gateway (`-fed`) for cross-service reads on the Pro side; both are auth-gated and versioned by schema. i18n strings ship as JS from an API, not as SSR text.",
+      "confidence": "A",
+      "evidence": ["captures/trpc_photos.hdr", "captures/gql_fed_pro.hdr", "captures/gql_fed_post.hdr", "captures/photos_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n18",
+      "layer": "eventing",
+      "route": "evt.houzz.com/j/cdp-api/events",
+      "observation": "Homepage load fires 11–12 `POST https://evt.houzz.com/j/cdp-api/events` (text/html content-type, no-store) and repeats it on scroll/interaction; also `POST /j/ajax/setVisitorProperty` and `/uiLoggerAjax`. `evt.houzz.com` resolves into Fastly anycast like the site.",
+      "interpretation": "A first-party CDP collector on a dedicated host ingests behavioral events, with visitor properties set server-side via ajax. Event volume is high enough (~1 POST per impression) that ad/analytics identity is a first-class backend concern.",
+      "confidence": "A",
+      "evidence": ["captures/home_js.json", "captures/photos_js.json", "captures/pro_js.json", "captures/dns.txt"],
+      "infer": false
+    },
+    {
+      "id": "n19",
+      "layer": "ads",
+      "route": "/photos, home",
+      "observation": "GPT (`securepubads.g.doubleclick.net/tag/js/gpt.js`), self-hosted prebid (`www.houzz.com/jscripts/header-bidding/prebid.js` + CDN copy `cdn.jsdelivr.net/npm/prebid.js@11.29.0`), GAM unit path `/22158904548/photos/photos-browse`, `gamSizes:['fluid']`, `gamTargeting` in props, safeframe iframes, adtrafficquality SODAR beacons, Google Funding Choices consent + `__tcfapi`/`__gpp` stubs, `FCCDCF/FCNEC/__gads/__gpi/__eoi` cookies.",
+      "interpretation": "Ad stack is GAM + header bidding with server-supplied targeting/sizes and an in-house fallback experiment; consent is Google Funding Choices TCF, not a third-party CMP. Ad slots are part of the SSR prop contract.",
+      "confidence": "A",
+      "evidence": ["captures/photos_meta.html", "captures/photos_js.json", "captures/home_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n20",
+      "layer": "analytics-third-party",
+      "route": "home, pro",
+      "observation": "`googletagmanager.com/gtm.js?id=GTM-N8M9BH` plus a first-party proxy `gtm.houzz.com/gtm.js?id=GTM-N8M9BH` and `gtm.houzz.com/gtag/js?...&sign=<64 hex>_20261214`; GA4 collect (`tid=G-7F8SG9Q8EB`) is proxied through gtm.houzz.com; Facebook pixel + CAPI (`connect.facebook.net/signals/config/295742887240801`, `fbq`), Google One Tap (`accounts.google.com/gsi/client`), Sentry browser SDK (`o459011.ingest.us.sentry.io`), Intercom (`widget.intercom.io/widget/ce1qt1wj`), Vimeo player, Mutiny, st.hzcdn.com 3rd-party-cookie check iframe.",
+      "interpretation": "Third-party scripts are largely first-party-proxied (GTM, GA, and the gtm `sign` parameter suggest a signed server-side tagging hop) to survive ad blockers and ITP; Intercom is only on Pro (sales chat), Sentry on both.",
+      "confidence": "A",
+      "evidence": ["captures/home_js.json", "captures/pro_js.json", "captures/photos_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n21",
+      "layer": "images",
+      "route": "st.hzcdn.com",
+      "observation": "Image URLs encode a transform pipeline: `…-img~33c116b102127a25_0005-1-c99f34d-w186-h135-b0-p0.jpg`, and `srcset` offers width descriptors `-w180-h180-b0-p0.jpg 180w, …`. Same URL returns `image/webp` when `Accept: image/webp` (else `image/jpeg`) with `vary: Accept,Origin`; `via: 1.1 varnish (Varnish/6.4)`.",
+      "interpretation": "A signed/hashed (img~<hash>, <density><variant>-<hash>) image service does on-demand resize and format conversion at the edge, and srcset lets the browser pick widths. Every transform is cacheable by URL so the CDN absorbs the fan-out.",
+      "confidence": "A",
+      "evidence": ["captures/asset_img.hdr", "captures/photos_meta.html", "home.html"],
+      "infer": false
+    },
+    {
+      "id": "n22",
+      "layer": "images-anti-pattern",
+      "route": "/ home hero + category tiles",
+      "observation": "Homepage pulls a 1 638 KB JPEG from `stg.hzcdn.com/static/houzz/hero/Houzz_LP_Hero_AI-Focused_dWeb.jpg` (staging host!) and 11 `st.hzcdn.com/static/visitor_homepage/hire_the_right_pro/project/*.jpg` at 160–360 KB each — all under `/static/`, i.e. no transform params — and that 1.6 MB hero IS the LCP element (LCP 1 176 ms on fast link). Total content-length for a cold home load: 8.0 MB.",
+      "interpretation": "Static `/static/` assets bypass the resize pipeline while dynamic `/fimgs/`, `/simgs/` go through it: the highest-value hero image is the worst-optimized one and served from the staging CDN. This is an inconsistency, not a design.",
+      "confidence": "A",
+      "evidence": ["captures/home_js.json", "captures/stg_hero.hdr", "captures/home_js.png"],
+      "infer": false
+    },
+    {
+      "id": "n23",
+      "layer": "lazy-loading",
+      "route": "home, photos",
+      "observation": "Home: 98 `<img>`, 29 with `loading=lazy` (30 %), 0 `data-src`; photos: 42 imgs, 47 `loading=lazy` nodes and 3 eager, 4 `fetchpriority=high`, 21 `srcset`. LazyLoadStore exists but is `{}` on home.",
+      "interpretation": "Lazy-loading is native-attribute based and inconsistent: most above-the-fold-adjacent tiles on home are eager, so the browser pulls ~8 MB before any scroll. On photos, lazy coverage is near-total with fetchpriority hints on the first row.",
+      "confidence": "A",
+      "evidence": ["captures/home_js.json", "captures/photos_meta.html", "home.html"],
+      "infer": false
+    },
+    {
+      "id": "n24",
+      "layer": "viewport-mobile",
+      "route": "home / pro / photos",
+      "observation": "Home and Pro declare `<meta name=\"viewport\" content=\"width=1024\"/>`; photos declares `width=device-width, initial-scale=1`. At a 390 px viewport, home lays out 1 031 px wide (`scrollWidth` 1031, overflow 7 px), pro reports 390 (zoomed 1024 layout), photos 519 px (129 px overflow).",
+      "interpretation": "The legacy consumer/Pro stack is desktop-only at a fixed 1024 px canvas, zoomed out on phones — one HTML for all devices, no responsive breakpoints. Only the new browse stack is responsive, and even it overflows at 390. m.houzz.com is unreachable, so mobile is served from www.",
+      "confidence": "A",
+      "evidence": ["captures/home_js.json", "captures/pro_js.json", "captures/photos_js.json", "captures/photos_meta.html", "captures/m_home.hdr"],
+      "infer": false
+    },
+    {
+      "id": "n25",
+      "layer": "seo",
+      "route": "robots.txt, sitemap v3, JSON-LD, hreflang",
+      "observation": "robots.txt is 8.7 KB with facet matrix (`Allow: /photos/*phbr0`, `Disallow: /photos/*phbr1-*a_86-`, `Disallow *hznb*`), 3 sitemap index refs; `/sitemap.xml` 404s; sitemap index lists 68 child sitemaps regenerated 2026-12-13T13:14:57-08:00 from S3. Facets live in the URL path (`phbr0-bp~t_709`, `probr0-bo~t_11785~r_5335663~q_kitchen-design`, `~a_13-517`), pagination is `?pg=N` with `rel=next`. JSON-LD: `WebPage` on home, `ImageGallery` on photos. Home ships 42 `hreflang` links over 14 ccTLDs; Pro pages use camelCase `hrefLang` to `pro.houzz.<cctld>`.",
+      "interpretation": "SEO is engineered: facet parameters are path segments so crawlable pages are clean URLs, variant browse (\"hznb\") paths are deliberately noindexed by prefix, and each page class has a JSON-LD type. Sitemaps are generated daily as static files on S3 and served with 30-day cache.",
+      "confidence": "A",
+      "evidence": ["captures/robots.body", "captures/sitemap.hdr", "captures/sitemap_index.body", "captures/photos_meta.html", "home.html", "captures/feature_estimates.body"],
+      "infer": false
+    },
+    {
+      "id": "n26",
+      "layer": "i18n",
+      "route": "ccTLDs, vct, AreasStore",
+      "observation": "14 ccTLD hosts (houzz.co.uk, .de, .fr, .jp, .in, …) answer from the same `jukwaa` virtual service; locale lives in signed `vct` cookie `en-US-<sig>` and in `hz-ctx` (siteId 101, localeId 1001, ccTLD us, orderedCountryCodes); Pro has per-locale hosts `pro.houzz.co.uk` etc.; apex houzz.com 301s to www.",
+      "interpretation": "Localization is region-per-host with one app; region is resolved server-side into the context and cookie rather than by Accept-Language negotiation alone (`vary` does not include Accept-Language on consumer pages).",
+      "confidence": "A",
+      "evidence": ["captures/intl_uk.hdr", "captures/apex.hdr", "home.html", "captures/feature_estimates.body", "captures/headers_home.txt"],
+      "infer": false
+    },
+    {
+      "id": "n27",
+      "layer": "consent",
+      "route": "GET /",
+      "observation": "`hz-ctx.ConsentsStore` ships `visitorBannerEnabled`, `saf: 1048577`, `mc:[{consentId: 8293, countryCode:'US', brief:'Tailor my experience with cookies', contents:'<p>When you click Accept…'}]`; page also loads Google Funding Choices + `__tcfapi`/`__gpp` stubs and FCCDCF/FCNEC cookies; `/j/ajax/consents` is called.",
+      "interpretation": "Consent is a first-class server store with per-country purpose definitions, then mirrored to IAB TCF/GPP via Google Funding Choices. Consent state is part of the page context so ads/analytics can gate on it during SSR.",
+      "confidence": "B",
+      "evidence": ["home.html", "captures/home_js.json"],
+      "infer": false
+    },
+    {
+      "id": "n28",
+      "layer": "observability",
+      "route": "all",
+      "observation": "Every response carries `x-request-id` (uuid) and one to two `trace-id` values; `x-envoy-upstream-service-time` in ms; browser Sentry (`window.__SENTRY__`, `o459011.ingest.us.sentry.io`, project 4511634434490368); `/uiLoggerAjax` sink; `__hzPerfMonitoringStarted` and `__AUI_DEBUG_BUS__` globals; `hz-ctx.PageStore.hzIsCached`.",
+      "interpretation": "Request/trace correlation + RUM + server-timing are all in place; page-level cache state is even reported back into the context. Instrumentation is a platform concern, not an app afterthought.",
+      "confidence": "A",
+      "evidence": ["captures/headers_home.txt", "captures/photos_js.json", "captures/pro_js.json", "home.html"],
+      "infer": false
+    },
+    {
+      "id": "n29",
+      "layer": "cdn-split",
+      "route": "sk.hzcdn.com vs d2ef43yzwg9skp.cloudfront.net",
+      "observation": "Consumer assets on `sk.hzcdn.com` (Fastly) with `server: istio-envoy`; Pro marketing/CMS assets on `d2ef43yzwg9skp.cloudfront.net/{pro-growth,prismic-cms}/…` (CloudFront, separate release stamps 20261210052637 / 20261207121415).",
+      "interpretation": "Two CDNs intentionally: hzcdn fronting the consumer estate, CloudFront fronting the Pro/CMS estate (likely by team/acquired-stack or compliance boundary). Asset namespace per app keeps the two isolated.",
+      "confidence": "A",
+      "evidence": ["captures/pro_js.json", "captures/feature_estimates.body", "captures/asset_css.hdr"],
+      "infer": true
+    },
+    {
+      "id": "n30",
+      "layer": "cms",
+      "route": "pro.houzz.com/for-pros/*",
+      "observation": "Marketing/CMS pages served through `prismic-cms-vs-delegate`, assets `/prismic-cms/assets/en-US/20261207121415/…`, `prismic-api-internal.houzz.com` referenced; page names in asset map (`CMSProFeatureDrawerHeaderPage`, `proMarketing`).",
+      "interpretation": "Content is managed in Prismic and rendered by an internal CMS app with its own release train — marketing can ship without the product monolith, at the cost of a whole extra service and asset origin.",
+      "confidence": "A",
+      "evidence": ["captures/feature_estimates.hdr", "captures/feature_estimates.body"],
+      "infer": false
+    },
+    {
+      "id": "n31",
+      "layer": "pro-app-structure",
+      "route": "pro.houzz.com/manage/*",
+      "observation": "App routes are module-scoped: `/manage/d/{estimates,invoices,contracts,change-orders,bills-and-expenses,credits-and-retainers,purchase-documents,request-payments,templates}`, `/manage/tjp/takeoffs`, `/manage/l/{assemblies,parts,products,my-items,category-management}`, `/manage/selections/{boards,tracker}`, `/manage/floorplans`, `/manage/moodboards`, `/manage/bids/{bid-packages,bid-requests}`, `/manage/py/{financial-suite,financing,heloc,instant-payouts,online/setup,quick-payment-requests,intuit,stripe-capital,upstart}`, `/manage/build/company/{quickBooks,xero,gusto/dashboard,…}`, `/manage/schedule/overview`, `/manage/projects/{tasks,time,expenses,daily-logs,custom-fields,activities-and-rates}`, `/settings/*` (30+ pages incl. team-members, api-management, zapier, houzz-ai).",
+      "interpretation": "One SaaS with single-letter domain segments (d = documents, tjp = takeoffs/job planning, l = library, py = payments, build = accounting integrations) and a separate settings tree; each module maps to its own Istio service (ivy-documents, etc.). The product surface is enormous relative to the marketing claim of 'all-in-one'.",
+      "confidence": "A",
+      "evidence": ["captures/pro_pro.body", "captures/pricing.body", "captures/feature_estimates.body", "captures/feature_takeoff.body"],
+      "infer": false
+    },
+    {
+      "id": "n32",
+      "layer": "pro-module-linkage",
+      "route": "marketing → app",
+      "observation": "Feature pages (feature-estimates, feature-takeoff, feature-clipper, feature-mood-board, software-ai-ar-tools) each end in login/signup CTA to `www.houzz.com/signup/ps=1/t=/m=/u=<base64 of pro URL>/s=unknown` or `/houzz-login/...` with the same encoding; cards link app routes (e.g. `pro.houzz.com/settings/app-integrations`, `/manage/build/company/quickbooks/dashboard`).",
+      "interpretation": "Funnel = SEO landing page (CMS) → encoded-return-URL auth → app deep link. The base64 `u=` return URL plus `ps/t/m/s` state segments is a hand-rolled post-login router, and the whole chain is measurable per module.",
+      "confidence": "A",
+      "evidence": ["captures/feature_estimates.body", "captures/feature_takeoff.body", "captures/clipper.body", "captures/moodboard.body"],
+      "infer": false
+    },
+    {
+      "id": "n33",
+      "layer": "photo-to-design-to-estimate",
+      "route": "site-wide",
+      "observation": "Photo browse → `getProEventTrackings`, 'Pros with Experience in Kitchens near Los Angeles' carousel (`/professionals/hznb/query/nqrwns/probr0-bo~t_11785~r_5335663~q_kitchen-design`, 337 pros), 'Find pros' via `/j/project-match/get-popular-services`, pro profiles → contact form / lead; Pro side has mood boards, product library, clipper, selections, floorplans, takeoffs, estimates.",
+      "interpretation": "The canonical loop is photo inspiration → pro discovery → lead → Pro suite (design boards → selections → takeoff → estimate → invoice). Houzz splits it across two origins and an auth exchange; the consumer side monetizes the lead, the Pro side bills for the tooling.",
+      "confidence": "C",
+      "evidence": ["captures/photos_meta.html", "captures/pro_pro.body", "captures/feature_takeoff.body"],
+      "infer": true
+    },
+    {
+      "id": "n34",
+      "layer": "bot-detection-extra",
+      "route": "/photos HEAD + robots",
+      "observation": "HEAD on the challenged photo URL returns 200 without challenge; robots.txt is served 200 without challenge; `/ideabooks` (magazine) 200 full HTML without challenge while `/products/sinks` and `/discussions` are challenged; `/photos/kitchen-photos` 301s (canonicalization) before any challenge.",
+      "interpretation": "Challenge policy is route-class based (entity/browse listings challenged; marketing/editorial/robots not), and canonical redirects are evaluated before the challenge so crawlers keep passing juice. Verdict may also depend on IP reputation + X-Is-Bot.",
+      "confidence": "C",
+      "evidence": ["captures/head_photos.hdr", "captures/ideabooks.hdr", "captures/products_sinks.hdr", "captures/photos_curlua.hdr"],
+      "infer": true
+    },
+    {
+      "id": "n35",
+      "layer": "edge-error-page",
+      "route": "/sitemap.xml",
+      "observation": "404 body is a 420-byte Fastly/Varnish page: `Error 54113 … Details: cache-sjc1000114-SJC 1797209650 2373145054 / Varnish cache server`.",
+      "interpretation": "Fastly's Varnish-generated error doc leaks POP/edge node id and request counters — confirms Varnish/MSY-style stack at the edge, not only Envoy.",
+      "confidence": "A",
+      "evidence": ["captures/sitemap.body"],
+      "infer": false
+    },
+    {
+      "id": "n36",
+      "layer": "pro-express-graphql",
+      "route": "/graphql-fed",
+      "observation": "Error page is `<pre>Cannot GET /graphql-fed</pre>` (Express default) and the response carries `ivy-ji-vs` on both www and pro hosts; POST without auth 302s to `/`.",
+      "interpretation": "ivy-ji is a Node/Express GraphQL federation gateway reached from both origins, gated by the auth exchange — a modern service inside the ivy family, alongside the Java-era jukwaa.",
+      "confidence": "C",
+      "evidence": ["captures/gql_fed_pro.body", "captures/gql_fed_post.hdr"],
+      "infer": true
+    }
+  ]
+}

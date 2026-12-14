@@ -1,0 +1,798 @@
+{
+  "meta": {
+    "target": "houzz.com (US)",
+    "audited_at": "2026-12-13",
+    "components": 26,
+    "method": "Live DOM capture (outerHTML excerpts, class audits, computed styles, forced-hover probes) + CSS rule harvest. Class names are quoted verbatim from production DOM. Where a structure is reconstructed rather than captured, the entry is tagged INFER.",
+    "naming_conventions": {
+      "legacy_block_element_modifier": "hz-header__search-bar__submit, hz-modal__frame (BEM-ish but nested)",
+      "hui_bem": "hui-<component>__<element>--<modifier> — e.g. hui-photo-card__save-btn--visitor",
+      "styled_components": "sc-<hash>-<n> <hash> (opaque, per-build)",
+      "tailwind": "utility + arbitrary values: bg-white, sticky, top-0, z-50, shadow-[...], min-[1184px]:hidden, rounded-hui-md",
+      "state_classes": ".is-* / .hz-liked / --active / [aria-expanded] / :hover / :focus-visible"
+    },
+    "era_legend": {
+      "legacy": "gen 1 LESS/Bootstrap",
+      "hui": "gen 2 tokenised design system",
+      "tailwind_react": "gen 3 utility CSS in React app"
+    }
+  },
+  "components": [
+    {
+      "id": "cmp.gnb.legacy_header",
+      "name": "Global header / GNB (consumer, visitor variant)",
+      "era": "legacy",
+      "purpose": "Brand + wayfinding + search + auth for all consumer pages",
+      "dom": "#houzzHeader > .hz-header__skiplinks > .container > a.hz-header__skip[aria-label='skip to main content'] ; .hz-header.clearfix.hz-header-full.hz-header--new-responsive.hz-header--responsive-v2.hz-header--consumer-rebranding.hz-header--visitor ; .hz-header__container.hz-header__container--fixed ; button.hz-header--new-responsive__action-hamburger-menu[aria-label='Main navigation menu'][aria-expanded] ; a.hz-header__logo-container ; .hz-header__search-container[data-container='Search Bar'] ; a.hz-header__trigger('Sign In') ; a.hz-header__trigger('Join as a Pro')",
+      "classes": [
+        "hz-header",
+        "hz-header--new-responsive",
+        "hz-header--responsive-v2",
+        "hz-header--consumer-rebranding",
+        "hz-header--visitor",
+        "hz-header__skip"
+      ],
+      "states": {
+        "default": "white bar, 76px tall, no shadow",
+        "scrolled": "position:static on home (no sticky), so no scrolled state",
+        "mobile": "hamburger only; nav collapses at 1184px"
+      },
+      "tokens": [
+        "--spacing-4",
+        "--radius-md",
+        "color.neutral.ink",
+        "color.neutral.white"
+      ],
+      "a11y": "skip link first in DOM; hamburger has aria-label + aria-expanded; logo link labelled by text; two consecutive Tab stops before content (skip link, then hamburger)",
+      "screenshots": [
+        "screenshots/home-mod-header.png",
+        "screenshots/photos-mod-header.png",
+        "screenshots/home-d1440-top.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.gnb.browse_header",
+      "name": "Browse-route header (React)",
+      "era": "tailwind_react",
+      "purpose": "Same role, different implementation on #app[data-page='browse']",
+      "dom": "header.bg-white.sticky.top-0.z-50[data-section='Header'] > div.h-[76px].flex.items-center.justify-between.px-6.w-full.max-w-[1920px].mx-auto > (mobile button.min-[1184px]:hidden[aria-label='Open menu'][aria-expanded][aria-controls='mobile-nav-drawer']) + a[aria-label='Houzz home'] + nav + search + auth",
+      "classes": [
+        "bg-white",
+        "sticky",
+        "top-0",
+        "z-50",
+        "shadow-[0_2px_16px_0_rgba(114,113,105,0.2)]",
+        "max-w-[1920px]",
+        "px-6"
+      ],
+      "states": {
+        "sticky": "position:sticky, top:0 (measured)",
+        "shadow": "always-on literal shadow duplicating --shadow-md"
+      },
+      "tokens": [
+        "shadow.md (re-inlined)",
+        "spacing via px-6"
+      ],
+      "a11y": "aria-controls points at drawer id; header is a real <header> landmark",
+      "screenshots": [
+        "screenshots/photos-mod-header.png",
+        "screenshots/photos-d1440-top.png"
+      ],
+      "confidence": "high",
+      "notes": "Two different headers ship for the same slot depending on route — 76px height and white background are the only shared values."
+    },
+    {
+      "id": "cmp.search.bar",
+      "name": "Global search input",
+      "era": "legacy",
+      "purpose": "Query entry, all pages",
+      "dom": ".hz-header__search-container[data-container='Search Bar'] > button.hz-header__search-bar__submit.hz-header__search-icon.icon-font.icon-magnifying_glass[type=submit][aria-label='Search'] + div[compid='searchSuggest'] > input.hz-header__search-bar__input[type=text][readonly]",
+      "classes": [
+        "hz-header__search-bar__input",
+        "hz-header__search-bar__submit",
+        "hint-input"
+      ],
+      "states": {
+        "default": "40px tall, background #fbfbf9 (beige-100), 1px border, 36px left padding for the icon, placeholder rgb(139,139,139)",
+        "focused": "outline:0px none on the input itself — ring is on the wrapper (`outline:2px solid rgba(0,0,0,0)`, offset 2px)",
+        "new_header": "border-radius:200px pill variant + focus shadow 0 0 0 3px hsla(53,4%,43%,.6)",
+        "mweb": "opens a full-height fixed overlay: .hz-header__search-bar-container--mweb-focused … .hz-autosuggest__suggestions-container{position:fixed;height:100vh}"
+      },
+      "tokens": [
+        "color.neutral.beige_100",
+        "--radius-full",
+        "--color-focus-ring"
+      ],
+      "a11y": "submit is a real button with aria-label='Search'; input has no visible label; placeholder is the only cue; placeholder contrast 3.29:1",
+      "screenshots": [
+        "screenshots/home-mod-header.png",
+        "screenshots/photos-mod-header.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.search.autosuggest",
+      "name": "Search autosuggest panel",
+      "era": "legacy",
+      "purpose": "Typeahead over categories / pros / photos",
+      "dom": ".hz-autosuggest__container--open > .hz-autosuggest__suggestions-container > .hz-autosuggest__section-container > .hz-autosuggest__card",
+      "classes": [
+        "autoSuggContainer",
+        "autoSugg",
+        "hz-autosuggest__section-container--typeahead",
+        "label-left-icon",
+        "label-left-text",
+        "hz-auto-suggestion__clear-all"
+      ],
+      "states": {
+        "selected": ".autoSugg.selected{background:#e7e7e7}",
+        "shop_section": "section label in teal #007562",
+        "radius": "container 0 0 3px 3px (top corners square, hangs off the input)"
+      },
+      "tokens": [
+        "color.brand.legacy_teal"
+      ],
+      "a11y": "sections labelled; selected option indicated by background only",
+      "screenshots": [],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.nav.mega_dropdown",
+      "name": "Category mega-dropdown",
+      "era": "legacy",
+      "purpose": "Room/topic matrix under the nav",
+      "dom": ".header-nav-dropdown-menu > .group-topic-item > .topic-item ; right rail .hsh__column > .hsh__list-item-link",
+      "classes": [
+        "header-nav-dropdown-menu",
+        "group-topic-item",
+        "topic-item",
+        "hsh__list-item-link",
+        "hz-secondary-menu__menu-wrapper--active"
+      ],
+      "states": {
+        "closed": "display:none",
+        "open": "display:block, top:42px, radius 0, 1px #e6e6e6 border",
+        "active_room": "menu-title gets border-top:3px solid #007562 + underline colour change",
+        "hover": "topic-item #f0f0f0 bg / #222 text"
+      },
+      "tokens": [
+        "radius.none",
+        "color.brand.legacy_teal"
+      ],
+      "a11y": "hover-driven on desktop with no keyboard handler found on the trigger (INFER: unreachable without a pointer); only `.hz-header__trigger` has aria-label",
+      "screenshots": [
+        "screenshots/home-gnb-panel-1440.png"
+      ],
+      "confidence": "medium",
+      "tag": "INFER hover-only keyboard path"
+    },
+    {
+      "id": "cmp.card.photo",
+      "name": "Photo card",
+      "era": "hui",
+      "purpose": "The atomic unit of the inspiration grid",
+      "dom": "div.hui-photo-card.hui-photo-card--visitor > div.hui-photo-card__image-wrapper > (img.hui-photo-card__image[srcset][sizes][width=550][height=550][loading=eager|fetchpriority=high]) + div.hui-photo-card__overlay > span.hui-photo-card__title + div.hui-photo-card__ctas.hui-photo-card__ctas--visitor > button.hui-photo-card__save-btn.hui-photo-card__save-btn--visitor[aria-label='Save Photo']",
+      "classes": [
+        "hui-photo-card",
+        "hui-photo-card--visitor",
+        "hui-photo-card__image-wrapper",
+        "hui-photo-card__overlay",
+        "hui-photo-card__title",
+        "hui-photo-card__ctas--visitor",
+        "hui-photo-card__save-btn--visitor",
+        "hui-photo-card--sponsored",
+        "hui-photo-card--gallery-2"
+      ],
+      "states": {
+        "default": "square 1:1 (aspect-ratio:1/1), radius 4px, placeholder beige #f0eee8, overlay opacity:0",
+        "hover": "overlay opacity:1 (200ms), scrim = linear-gradient(0deg,rgba(0,0,0,.4),transparent 50%,rgba(0,0,0,.4)); Save chip appears centred (top:50%, translate(-50%,-50%))",
+        "save_chip": "background:#222, white text, 40px tall, radius 4px, shadow-raised; hover keeps #222 but lifts to shadow-md",
+        "sponsored": "overlay permanently opacity:1, gradient only from the bottom",
+        "compact_mobile": ".hui-photo-card__save-btn--compact = 36x36 circle, font-size:0, svg 20x20",
+        "touch": "(@media (max-width:639px)) overlay display:none entirely",
+        "reduced_motion": "transition:none"
+      },
+      "tokens": [
+        "--radius-md",
+        "--shadow-raised",
+        "--shadow-md",
+        "--spacing-2",
+        "--spacing-3",
+        "--color-neutral-beige-300",
+        "--color-neutral-white",
+        "--color-neutral-black",
+        "color.overlay.photo_scrim"
+      ],
+      "a11y": "img has alt (project name) + width/height + srcset; the card itself is NOT a link (no href, click handled by JS); Save is the only real control with aria-label; measured tap target 36-40px",
+      "screenshots": [
+        "screenshots/photos-mod-card.png",
+        "screenshots/photos-mod-card-hover.png",
+        "screenshots/photos-card-hover-state.png",
+        "screenshots/photos-grid-scrolled.png",
+        "screenshots/photos-m390-card-compact.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.grid.photo",
+      "name": "Photo inspiration grid",
+      "era": "hui",
+      "purpose": "Dense browse of room photography",
+      "dom": "grid container of div.hui-photo-card children; image-first, no card chrome",
+      "classes": [
+        "hui-photo-card",
+        "grey-bg / hz-grey-bg"
+      ],
+      "states": {
+        "1440": "4 columns of 325px with 32px gutters",
+        "1280": "3 columns of 386.7px",
+        "768": "2 columns of 334px",
+        "390 (mobile UA)": "2 columns of 175px",
+        "390 (desktop UA)": "2 columns of 175px inside a 517px overflowing canvas"
+      },
+      "tokens": [
+        "--spacing-8"
+      ],
+      "a11y": "DOM order is reading order; no row/col roles; images lazy except first rows",
+      "screenshots": [
+        "screenshots/photos-d1440-top.png",
+        "screenshots/photos-d1280-top.png",
+        "screenshots/photos-t768-top.png",
+        "screenshots/photos-m390-mobileua-top.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.filter.bar",
+      "name": "Browse filter bar (faceted)",
+      "era": "hui",
+      "purpose": "Narrow 1.4M photos by style/colour/size/etc.",
+      "dom": ".browse-filter-bar > .browse-filter-bar__controls > .browse-filter-bar__filters > .faceted-filters > (button.faceted-filters__pill | details.faceted-filters__multi-select > summary.faceted-filters__multi-select-trigger) + .browse-filter-bar__right > .browse-filter-bar__all-filters-btn + sort",
+      "classes": [
+        "browse-filter-bar",
+        "browse-filter-bar__controls",
+        "browse-filter-bar__filters",
+        "faceted-filters",
+        "faceted-filters__pill",
+        "faceted-filters__multi-select",
+        "browse-filter-bar__all-filters-btn",
+        "browse-filter-bar__count"
+      ],
+      "states": {
+        "default": "pill = 34px, white, 1px solid #dfdace, radius 4px",
+        "hover": "background beige-100, border black",
+        "active": ".faceted-filters__pill--active = beige-200 fill + black border",
+        "open": "options panel absolute, shadow-md, max-height 280px, option rows 40px, checkbox 16px",
+        "single_row": "flex-wrap:nowrap + overflow-x:auto + scrollbar-width:none"
+      },
+      "tokens": [
+        "--radius-md",
+        "--shadow-md",
+        "--spacing-2",
+        "--spacing-3",
+        "color.neutral.beige_500",
+        "color.focus_ring"
+      ],
+      "a11y": "sr-only live region `.hui-filter-bar-client__sr-status[role=status][aria-live=polite]` announces filter changes; multi-selects use <details>/<summary> so keyboard works natively; pills are 34px tall (<44)",
+      "screenshots": [
+        "screenshots/photos-mod-filterbar-v2.png",
+        "screenshots/photos-d1440-top.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.filter.mobile_bar",
+      "name": "Mobile filter bar",
+      "era": "hui",
+      "purpose": "Same facets, one swipeable row on phones",
+      "dom": ".hui-mobile-filter-bar__scroll > .faceted-filters > .faceted-filters__pill",
+      "classes": [
+        "hui-mobile-filter-bar__scroll",
+        "faceted-filters__pill",
+        "hui-all-filters-btn"
+      ],
+      "states": {
+        "default": "overflow-x:auto, gap 8px, mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent) so the cut-off reads as scrollable"
+      },
+      "tokens": [
+        "--spacing-2",
+        "color.neutral.white"
+      ],
+      "a11y": "scrollbar hidden but native scroll retained; mask fade is the only affordance",
+      "screenshots": [
+        "screenshots/photos-m390-filterbar.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.nav.mobile_drawer",
+      "name": "Mobile nav drawer",
+      "era": "hui",
+      "purpose": "Primary navigation on phones",
+      "dom": ".hui-mobile-nav-drawer > .hui-mobile-nav-drawer__scrim + .hui-mobile-nav-drawer__panel > .hui-mobile-nav-drawer__app-header > (start: logo) + (end: .hui-mobile-nav-drawer__search, .hui-mobile-nav-drawer__close)",
+      "classes": [
+        "hui-mobile-nav-drawer",
+        "__scrim",
+        "__panel",
+        "__app-header",
+        "__close",
+        "__search"
+      ],
+      "states": {
+        "closed": "translateX(-100%)",
+        "open": "panel 330px (max-width:85vw), shadow-modal, z-index 600; scrim behind at z-index 500"
+      },
+      "tokens": [
+        "--z-index-backdrop",
+        "--z-index-modal",
+        "--shadow-modal",
+        "--radius-md"
+      ],
+      "a11y": "trigger has aria-expanded/aria-controls='mobile-nav-drawer'; close/search buttons 24px box with focus-visible ring",
+      "screenshots": [
+        "screenshots/photos-m390-drawer.png",
+        "screenshots/home-m390-menu-open.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.pagination",
+      "name": "Pagination",
+      "era": "hui",
+      "purpose": "Page through result sets",
+      "dom": ".pgbr-pagination > nav.hui-pagination[aria-label='Pagination'] > a.hui-pagination__page / a.hui-pagination__page--active[aria-current=page] + prev/next .hui-pagination__nav",
+      "classes": [
+        "pgbr-pagination",
+        "hui-pagination",
+        "hui-pagination__page",
+        "hui-pagination__page--active",
+        "hui-pagination__nav",
+        "hui-pagination-vertical"
+      ],
+      "states": {
+        "default": "transparent, 32px, 14px semibold",
+        "hover": "background beige-200",
+        "active": "border-bottom/beige-400 fill; aria-current=page",
+        "disabled": "colour --color-state-content-disabled",
+        "floating_variant": ".hui-pagination-vertical = white, radius-full, shadow-lg, 49x117"
+      },
+      "tokens": [
+        "--radius-md",
+        "color.neutral.beige_200",
+        "color.neutral.beige_400"
+      ],
+      "a11y": "real <nav aria-label>; aria-current on the active page; 32px targets",
+      "screenshots": [
+        "screenshots/photos-mod-pagination.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.action.save_ideabook",
+      "name": "Ideabook save button (legacy + hover chip)",
+      "era": "legacy",
+      "purpose": "Save photo to an Ideabook (the core retention action)",
+      "dom": "legacy: button.hzBtn.greenbutton / .hzBtn.whitebutton > span.button-label ; grid: button.hui-photo-card__save-btn[aria-label='Save Photo']",
+      "classes": [
+        "hzBtn",
+        "greenbutton",
+        "whitebutton",
+        "button-label",
+        "hz-liked",
+        "counter-bubble",
+        "button-hollow"
+      ],
+      "states": {
+        "default": "greenbutton = #007562 fill, white label; whitebutton = white fill, #222 label",
+        "liked": ".hz-liked → colour/border #007562",
+        "counter": ".counter-bubble shows the ideabook count",
+        "label": "'Save' with a heart/bookmark glyph"
+      },
+      "tokens": [
+        "color.brand.legacy_teal",
+        "--radius-md"
+      ],
+      "a11y": "aria-label='Save Photo' on the grid variant; liked state is colour-only (no aria-pressed found) — INFER",
+      "screenshots": [
+        "screenshots/photos-card-hover-state.png",
+        "screenshots/photos-mod-card-hover.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.card.pro",
+      "name": "Pro directory card (in carousel)",
+      "era": "legacy",
+      "purpose": "Professional lead-gen tile",
+      "dom": "section.hzui-carousel.pro-card-carousel > .hzui-carousel__inner > .hzui-carousel__slider > .pro-card-carousel__slide[role=group][aria-roledescription=slide] > picture.hz-image-container + rating + name + badges",
+      "classes": [
+        "hzui-carousel",
+        "pro-card-carousel",
+        "pro-card-carousel__slide",
+        "hz-image-container",
+        "hz-star-rating"
+      ],
+      "states": {
+        "card": "368x207 measured, square corners (radius 0)",
+        "carousel": "translateX transform on the slider; arrows enabled via hzui-carousel--next-enabled",
+        "slide": "aria-hidden toggled per slide"
+      },
+      "tokens": [
+        "radius.none"
+      ],
+      "a11y": "aria-roledescription=carousel/slide + aria-live=polite on the slider; ~4:3 image, name below",
+      "screenshots": [
+        "screenshots/pros-mod-card-v2.png",
+        "screenshots/pros-mod-list.png",
+        "screenshots/pros-d1440-top.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.rating",
+      "name": "Star rating",
+      "era": "legacy",
+      "purpose": "Pro reputation",
+      "dom": "span.hz-star-rating > span.hz-star-rating-stars[text-primary] > span.sr-only('Average rating: 5 out of 5 stars') + span.hz-star-rate__rating-number[aria-hidden] + span.icon-font.icon-star.hz-star-rate",
+      "classes": [
+        "hz-star-rating",
+        "hz-star-rate",
+        "hz-star-rate--half-filled",
+        "--quarter-filled"
+      ],
+      "states": {
+        "fill": "amber #ffbe28 applied as a pseudo-element overlay; fractional states are half / quarter"
+      },
+      "tokens": [
+        "color.feedback.star"
+      ],
+      "a11y": "numeric text duplicated for AT via sr-only; the stars themselves are aria-hidden",
+      "screenshots": [
+        "screenshots/pros-mod-card-v2.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.modal",
+      "name": "Modal / dialog",
+      "era": "legacy",
+      "purpose": "Save-to-ideabook, signup, onboarding, international redirect",
+      "dom": ".hz-modal > .hz-modal__mask + .hz-modal__container > .hz-modal__frame > .hz-modal__header > .hz-modal__header-close(.icon-close) + body + .hz-modal__controls",
+      "classes": [
+        "hz-modal",
+        "hz-modal__mask",
+        "hz-modal__container",
+        "hz-modal__frame",
+        "hz-modal__header-close",
+        "hz-modal--fade-up",
+        "hz-modal--fade",
+        "onboarding-modal"
+      ],
+      "states": {
+        "frame": "white, radius 6px, shadow 0 6px 12px rgba(0,0,0,.36), padding 16px",
+        "enter": "opacity 0→1 + top 70%→50% over .15s cubic-bezier(.165,.84,.44,1) delay .15s",
+        "mobile": "full-bleed: radius 0, height 100%, padding 16px 24px"
+      },
+      "tokens": [
+        "radius 6px (literal)",
+        "shadow.modal",
+        "--z-index-modal"
+      ],
+      "a11y": "container receives focus (outline:none), close button in the header is first; mask click closes (INFER); no focus trap evidence",
+      "screenshots": [
+        "screenshots/photo-detail-1440.png"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "cmp.tooltip.bubble",
+      "name": "Tip bubble / tooltip",
+      "era": "legacy",
+      "purpose": "Onboarding callouts (save tip, ideabook tip)",
+      "dom": "#savePhotoTip / #ideaBookTip > .homepageTipContent > .tipBubble-closeBtn",
+      "classes": [
+        "hzBubble",
+        "hzBubble.north|south|east|west",
+        "tipBubble-closeBtn",
+        "homepageTipIcon"
+      ],
+      "states": {
+        "body": "white, radius 3px, beige border/shadow",
+        "arrow": "8px CSS triangle in the bubble colour",
+        "icon": "80px / 70px glyph"
+      },
+      "tokens": [
+        "radius.legacy_3px",
+        "color.brand.legacy_teal"
+      ],
+      "a11y": "close is a real button; bubble itself has no role=tooltip",
+      "screenshots": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "cmp.button.system",
+      "name": "Button system (btn / hui-button)",
+      "era": "legacy + hui",
+      "purpose": "All actions",
+      "dom": "legacy: button.btn.btn-primary|.btn-secondary|.btn-black|.btn-default > .btn__label ; hui: button.hui-button.hui-button--md > .hui-button__label",
+      "classes": [
+        "btn",
+        "btn-primary",
+        "btn-black",
+        "btn-secondary",
+        "btn-link",
+        "greenbutton",
+        "btn--save",
+        "btn__icon",
+        "hui-button",
+        "hui-button--theme-neutral",
+        "hui-button--floating"
+      ],
+      "states": {
+        "primary_legacy": "teal #007562 fill, white label, 1px teal border",
+        "primary_current": "the header/hero CTA is actually `btn btn-primary` with #222 fill and radius 4px (measured)",
+        "hover": "background and border darken; .hz-liked switches to teal",
+        "focus": "legacy close icon uses box-shadow 0 0 0 2px #007562; hui uses outline 2px var(--color-focus-ring), offset 2px",
+        "disabled": "opacity via --btn-bg-disabled / --btn-fg-disabled tokens",
+        "loading": ".hz-loading-dots with teal dots",
+        "pill_variant": "hui-btn radius 50px, 6px/16px padding, #222 fill"
+      },
+      "tokens": [
+        "--btn-bg",
+        "--btn-fg",
+        "--btn-outline-fg",
+        "--radius-md",
+        "--radius-full",
+        "color.brand.legacy_teal",
+        "color.neutral.ink"
+      ],
+      "a11y": "hui-button declares its whole state matrix as local CSS custom properties (--btn-bg, --btn-fg-hover…) which is the cleanest part of the system; contrast of white-on-teal 5.64:1 passes, white-on-lime 2.46:1 fails",
+      "screenshots": [
+        "screenshots/home-mod-cta-form.png",
+        "screenshots/home-d1440-top.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.banner.hero_carousel",
+      "name": "Hero / promo carousel",
+      "era": "legacy + tailwind_react",
+      "purpose": "Marketing rotation, Houzz Pro upsell, category prompt",
+      "dom": ".hz-banner-container ; .br-landing__carousel-container > .carousel-item > .carousel-item__photo-container > .carousel-item__headers + .carousel-item__play-button ; home: section.hero__container > section > h2.hero__form-header",
+      "classes": [
+        "hz-banner-container",
+        "br-landing__carousel-container",
+        "carousel-item",
+        "carousel-item__photo-container",
+        "hero__container",
+        "hero__form-header",
+        "home-owner-carousel__wrapper"
+      ],
+      "states": {
+        "item": "photo with dark scrim, white overlay copy, radius 4px where carded",
+        "hover": "play button scales / black overlay",
+        "dots": "small square indicators"
+      },
+      "tokens": [
+        "color.overlay.photo_scrim",
+        "--radius-md"
+      ],
+      "a11y": "carousel items are links; text is real text over the image (not baked in)",
+      "screenshots": [
+        "screenshots/home-mod-hero-v2.png",
+        "screenshots/home-d1440-top.png"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "cmp.footer.compact",
+      "name": "Compact sticky footer",
+      "era": "hui",
+      "purpose": "The only footer on browse pages: legal + company links in one 60px bar",
+      "dom": "footer.compact-footer > nav.compact-footer__nav > ul.compact-footer__flat-list > li.compact-footer__item > a.compact-footer__link ('ABOUT') + details.privacy-dropdown + country dropdown + span.compact-footer__copyright",
+      "classes": [
+        "compact-footer",
+        "compact-footer__nav",
+        "compact-footer__flat-list",
+        "compact-footer__item",
+        "compact-footer__link",
+        "compact-footer__privacy-menu",
+        "compact-footer__country-menu"
+      ],
+      "states": {
+        "default": "position:fixed bottom:0, white, 1px beige-300 top border, 12px bold 0.5px-tracked caps, 60px line-height",
+        "hover": "underline",
+        "dropdowns": "open upward, shadow-lg, radius 4px",
+        "mobile": ".compact-footer--mobile = static column"
+      },
+      "tokens": [
+        "--spacing-4",
+        "--font-size-tiny",
+        "--shadow-lg",
+        "color.text.subtle"
+      ],
+      "a11y": "links are 12px / ~24px tall, well under 44px; fixed bar overlays the last row of content",
+      "screenshots": [
+        "screenshots/photos-mod-footer-v2.png",
+        "screenshots/photos-footer-1440.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.breadcrumb",
+      "name": "Breadcrumb",
+      "era": "hui",
+      "purpose": "Hierarchy in browse",
+      "dom": ".hui-browse-breadcrumbs > a.hui-browse-breadcrumbs__link",
+      "classes": [
+        "hui-browse-breadcrumbs",
+        "hui-browse-breadcrumbs__link"
+      ],
+      "states": {
+        "default": "inline text links, 24px tall"
+      },
+      "tokens": [
+        "color.text.subtle"
+      ],
+      "a11y": "24px targets; no aria-label='Breadcrumb' on the wrapper (INFER)",
+      "screenshots": [
+        "screenshots/photos-mod-breadcrumbs.png"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "cmp.skeleton",
+      "name": "Loading skeleton",
+      "era": "hui",
+      "purpose": "Placeholder while browse/filters resolve",
+      "dom": ".hz-browse-skeleton > .hz-browse-skeleton__block--all-filters / --facet / --chip / --sort / --count ; .hz-loading-placeholder",
+      "classes": [
+        "hz-browse-skeleton",
+        "hz-browse-skeleton__block--chip",
+        "hz-loading-placeholder",
+        "hz-loading-placeholder--animated",
+        "hz-loading-dots",
+        "hz-circle-loader"
+      ],
+      "states": {
+        "shimmer": "linear-gradient(90deg,beige-100 25%,beige-200 50%,beige-100) 1.8s ease-in-out infinite",
+        "flash": "placeholderFlash 1s linear infinite",
+        "reduced_motion": "animation:none",
+        "radii": "blocks radius 4px, chips radius-full"
+      },
+      "tokens": [
+        "--color-neutral-beige-100",
+        "--color-neutral-beige-200",
+        "--radius-md",
+        "--radius-full"
+      ],
+      "a11y": "decorative only, no aria-busy on the container found",
+      "screenshots": [],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.badge.notification",
+      "name": "Notification count badge",
+      "era": "legacy",
+      "purpose": "Unread count on the My Houzz icon",
+      "dom": "span.hz-notification__count (absolute, left:23px top:15px)",
+      "classes": [
+        "hz-notification__count",
+        "hz-notification__item--unviewed",
+        "hz-notification__mark-view"
+      ],
+      "states": {
+        "default": "17px circle, radius 17px, white text; colour #007562 (or #0066c3 in one generation)"
+      },
+      "tokens": [
+        "color.brand.legacy_teal"
+      ],
+      "a11y": "count is text so it is read; no aria-label summary",
+      "screenshots": [
+        "screenshots/home-mod-header.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.input.tag",
+      "name": "Tag / token input",
+      "era": "legacy",
+      "purpose": "Keyword entry",
+      "dom": ".hzui-tags-input > .hzui-tags-input__tag (x) + input.hzui-tags-input__input",
+      "classes": [
+        "hzui-tags-input",
+        "hzui-tags-input__tag",
+        "hzui-tags-input__remove",
+        "hzui-tags-input__autoComplete-row"
+      ],
+      "states": {
+        "tag": "olive-green fill #cde69c, border #a5d24a, radius 2px, 5px padding",
+        "remove": "× via :before content",
+        "suggestion": "background #cbe290"
+      },
+      "tokens": [
+        "radius.sm"
+      ],
+      "a11y": "remove is an <a> without aria-label — reads as '×'",
+      "screenshots": [],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.tabs",
+      "name": "Tabs",
+      "era": "legacy",
+      "purpose": "Notification tabs, result-type switching",
+      "dom": ".hzui-tabs__labels > .hzui-tabs__label.hzui-tabs__label--active",
+      "classes": [
+        "hzui-tabs",
+        "hzui-tabs__label--active"
+      ],
+      "states": {
+        "active": "border-bottom 3px solid #007562 (teal) — or black in hz-mono"
+      },
+      "tokens": [
+        "color.brand.legacy_teal"
+      ],
+      "a11y": "labels are anchor/button pairs; no tablist/tab roles found on the class names",
+      "screenshots": [
+        "screenshots/photos-d1440-top.png"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "cmp.upsell.pro",
+      "name": "Pro upsell module",
+      "era": "tailwind_react",
+      "purpose": "Convert visitor/homeowner to Houzz Pro signup",
+      "dom": ".visitor-home-owner-pro-signup / .home-owner-carousel__wrapper > .home-owner__header[42px] + .home-owner-carousel__signup-module > form.pro-signup__input.fs-mask + button.btn.btn-primary.pro-signup__email-btn",
+      "classes": [
+        "visitor-home-owner-pro-signup",
+        "home-owner-carousel__wrapper",
+        "home-owner__header",
+        "google-one-tap-inline-signup-v2-module",
+        "pro-signup__email-btn"
+      ],
+      "states": {
+        "header": "42px bold at ≥1440",
+        "input": "email field with a mask hint",
+        "cta": "#222 fill, radius 4px",
+        "legal": "11px #ababab terms line"
+      },
+      "tokens": [
+        "color.neutral.ink",
+        "--radius-md"
+      ],
+      "a11y": "input has placeholder only; 11px legal copy at #ababab = 2.3:1",
+      "screenshots": [
+        "screenshots/home-mod-cta-form.png",
+        "screenshots/home-d1440-top.png",
+        "screenshots/state-signup-gate-1440.png"
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "cmp.consent.cookie_bar",
+      "name": "Cookie consent bar",
+      "era": "legacy",
+      "purpose": "GDPR/CCPA consent",
+      "dom": ".cookie-consent.cookie-consent--animate-in (position:fixed)",
+      "classes": [
+        "cookie-consent",
+        "cookie-consent--animate-in"
+      ],
+      "states": {
+        "default": "fixed 80px bar overlaying the bottom of the viewport, above the compact footer",
+        "dismiss": "slides out"
+      },
+      "tokens": [
+        "--z-index-backdrop"
+      ],
+      "a11y": "overlays the fixed footer and the last grid row until dismissed",
+      "screenshots": [
+        "screenshots/photos-d1440-top.png"
+      ],
+      "confidence": "high"
+    }
+  ]
+}
