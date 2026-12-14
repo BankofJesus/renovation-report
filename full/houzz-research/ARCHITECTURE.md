@@ -1,4 +1,4 @@
-# houzz.com — Architecture & Infrastructure (blackbox, evidence-first)
+# houzz.com — Architecture & Infrastructure (공개 자료 기반, evidence-first)
 
 Target: `houzz.com` (+ `pro.houzz.com`, `m.houzz.com`, `st/sk.hzcdn.com`, `evt.houzz.com`).
 Method: external GET/HEAD with browser UA, one GraphQL POST probe, Playwright WebKit for JS/network/render,

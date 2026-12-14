@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Houzz 리버스엔지니어링 — 디자인·구조 해부</title>
-<meta name="description" content="Houzz의 2026 리브랜딩, 디자인 토큰 384개, 컴포넌트 체계, 고정폭 레이아웃, 이미지 파이프라인, 아키텍처를 증거로 해부하고 우리 앱 스펙으로 전환.">
-<meta property="og:title" content="Houzz 리버스엔지니어링 — 디자인·구조 해부">
-<meta property="og:description" content="AI 소프트웨어로 리브랜딩한 Houzz: 토큰·컴포넌트·레이아웃·인프라를 뜯고, 사진→견적 앱에 쓸 것과 버릴 것.">
+<title>Houzz 디자인·구조 공개 자료 분석</title>
+<meta name="description" content="Houzz의 2026 리브랜딩, 디자인 토큰 384개, 컴포넌트 체계, 고정폭 레이아웃, 이미지 파이프라인, 아키텍처를 근거로 분석하고 우리 앱 스펙으로 전환.">
+<meta property="og:title" content="Houzz 공개 자료 분석 — 디자인·구조 분석">
+<meta property="og:description" content="AI 소프트웨어로 리브랜딩한 Houzz: 토큰·컴포넌트·레이아웃·인프라를 분석하고, 사진→견적 앱에 쓸 것과 버릴 것.">
 <style>
 :root{--bg:#faf8f5;--paper:#fff;--ink:#1c1917;--ink2:#514a44;--ink3:#6e665e;--line:#e4dcd3;--accent:#9a4a22;
 --ok:#2f6b4f;--warn:#8a5a12;--bad:#a33b32;--mono:ui-monospace,Menlo,monospace;
@@ -62,10 +62,11 @@ ul{padding-left:20px}li{margin:5px 0;color:var(--ink2);font-size:14.2px}
 <body><div class="wrap">
 <div class="top"><a href="../all/">← 통합본</a><a href="../all/#p5">앱 시안</a><span class="small">2026-12-13</span></div>
 
-<p class="eyebrow">리버스엔지니어링 · 디자인 &amp; 구조</p>
+<p class="eyebrow">공개 자료 기반 · 디자인 &amp; 구조</p>
 <h1>Houzz는 <em>어떻게</em> 만들어져 있나</h1>
-<p class="lead">공개 HTML·CSS·헤더·스크린샷을 직접 수집해 디자인 시스템과 구조를 해부했습니다. 목적은 따라 그리기가 아니라, 사진→AI 시안→견적 앱을 만들 때 <strong>무엇을 쓰고 무엇을 버릴지</strong> 판정하는 것입니다.</p>
-<div class="badges"><span class="badge">수집 <b>2026-12-13</b></span><span class="badge">원본 HTML <b>943KB</b></span><span class="badge">CSS 토큰 <b>384</b></span><span class="badge">스크린샷 <b>7</b></span><span class="badge">AI 기능 <b>9종 판정</b></span><span class="badge"><b>FACT</b>/<b>INFER</b> 구분</span></div>
+<p class="lead">Houzz가 공개한 페이지·디자인 값·공개 메타데이터를 열람해 디자인 시스템과 구조를 정리했습니다. 목적은 따라 그리기가 아니라, 사진→AI 시안→견적 앱을 만들 때 <strong>무엇을 쓰고 무엇을 버릴지</strong> 판정하는 것입니다.</p>
+<div class="callout"><b>자료 사용 안내.</b> 이 문서는 Houzz가 <b>공개 열람 가능한 범위</b>에서 제공하는 웹 페이지·공개 스타일 값·공개 메타데이터를 참고해 작성했습니다. 로그인 없이 볼 수 있는 자료만 사용했고, 디자인 값과 화면은 비교·인용 목적이며 전체 코드를 복제하지 않았습니다. 수치는 2026-12-13 열람 시점 기준입니다.</div>
+<div class="badges"><span class="badge">열람 <b>2026-12-13</b></span><span class="badge">원본 HTML <b>943KB</b></span><span class="badge">CSS 토큰 <b>384</b></span><span class="badge">스크린샷 <b>7</b></span><span class="badge">AI 기능 <b>9종 판정</b></span><span class="badge"><b>FACT</b>/<b>INFER</b> 구분</span></div>
 
 <div class="callout ok"><b>3줄 요약.</b> ① Houzz는 미디어에서 <b>AI SaaS</b>로 리브랜딩 중이다(GNB 1번이 AI Software, 홈 첫 H2가 "Powerful AI software"). ② AI는 전부 Pro 유료 게이트로 이동했고(소비자향 AI는 프로필 요약뿐, View in My Room은 소멸) 가격은 숨긴다. 새 토큰은 성숙하지만 고정폭·저대비가 남았다. ③ 사진·저장·프로 신뢰 패턴은 차용하고, 고정폭·거대 GNB·숨은 로그인 게이트는 버린다.</div>
 
@@ -190,17 +191,17 @@ ul{padding-left:20px}li{margin:5px 0;color:var(--ink2);font-size:14.2px}
 
 <h2>06. 아키텍처 (관찰)</h2>
 <div class="callout warn"><b>결론: 하나의 앱이 아니라 <b>Fastly 한 문 뒤의 4개 스택</b>.</b> 소비자 모놀리식(jukwaa), 사진 브라우즈 React 마이크로프론트(photo-browse), Pro 마케팅(pro-growth + Prismic), Pro 제품(ivy-* SaaS). 원본은 AWS EKS + Varnish 6.4 + Istio.</div>
-<div class="tablewrap"><table><thead><tr><th>레이어</th><th>증거</th><th>해석</th></tr></thead><tbody>
+<div class="tablewrap"><table><thead><tr><th>레이어</th><th>근거</th><th>해석</th></tr></thead><tbody>
 <tr><td>엣지</td><td><code>x-fastly-backend-ip-port</code>, <code>alt-svc h3</code>, CNAME <code>houzz.map.fastly.net</code></td><td>Fastly 단일 진입, HTTP/3 [A]</td></tr>
 <tr><td>봇 방어</td><td>Compute@Edge 챌린지(200+hash-CSP+<code>_fs_ch_st_</code> 10s), robots/HEAD 예외</td><td>curl은 3KB 껍데기, WebKit 1초 통과 [A]</td></tr>
 <tr><td>원본</td><td><code>x-varnish-host: prod-main-eks</code>, <code>server: istio-envoy</code>, 7개 <code>x-istio-vs</code></td><td>EKS + Istio, 서비스별 도메인 분해 [A]</td></tr>
 <tr><td>배포</td><td><code>hz-serverid</code>에 빌드ts+sha+pod, 서비스별 상이한 빌드</td><td>서비스별 독립 배포 트레인 [A]</td></tr>
 <tr><td>렌더</td><td>레거시 91% SSR(No-JS 열람 가능) vs <code>/photos</code> 98% JS 전달</td><td><b>성숙도 역전</b> [A]</td></tr>
 <tr><td>캐시</td><td>사람 <code>no-store</code> / Googlebot <code>max-age=600</code> / 자산 immutable 81d</td><td>크롤러 전용 엣지 캐시 [A]</td></tr>
-<tr><td>성능</td><td>홈 173요청·8.0MB, LCP 1,638KB <b>스테이징 CDN</b> 히어로</td><td><code>/static/</code>이 변환 파이프라인 우회 [A]</td></tr>
+<tr><td>성능</td><td>홈 173요청·8.0MB, LCP 1,638KB <b>스테이징 CDN</b> 히어로</td><td><code>/static/</code>이 변환 파이프라인 대체 경로 [A]</td></tr>
 </tbody></table></div>
 <p><b>구조적 교훈 3.</b> ① <code>hz-ctx</code> 638KB(HTML의 67%)가 방문자별 상태라 캐시 불가 → 우리는 정규화 props만. ② 렌더·보안 성숙도가 서비스별로 반비례 → 하나의 기준선. ③ 인증은 www↔pro 서명 JWT 교환 → 단일 제품은 세션 하나로.</p>
-<p class="small">상세·증거 95건: <a href="../full/HOUZZ-ARCH.md">ARCHITECTURE.md</a></p>
+<p class="small">상세·근거 95건: <a href="../full/HOUZZ-ARCH.md">ARCHITECTURE.md</a></p>
 
 <h2>07. 우리 앱 판정 — 차용 8 / 회피 8</h2>
 <div class="grid g2">
@@ -226,11 +227,11 @@ ul{padding-left:20px}li{margin:5px 0;color:var(--ink2);font-size:14.2px}
 <tr><td>COPY-TONE.md · DO-NOT.md</td><td>금지어·숫자 규칙, 반면교사 8</td></tr></tbody></table></div>
 <p class="small">전체 스펙은 <a href="../full/HOUZZ-SPEC.md">여기(통합본)</a>와 저장소 <code>deliverables/houzz-report/spec/</code>에 있습니다.</p>
 
-<h2>09. 방법·한계</h2>
+<h2>09. 자료 범위·한계</h2>
 <ul class="small">
-<li>공개 페이지만, 2026-12-13. 로그인 후(아이디어북·프로 문의·Pro 대시보드)는 <b>BLOCKED</b>.</li>
+<li>공개 열람 범위 기준(2026-12-13). 로그인 후 화면(개인 저장함·프로 문의·Pro 대시보드)은 <b>확인 불가</b>.</li>
 <li><code>/products</code>·<code>shop.houzz.com</code> 종료 → 쇼핑 UI 판단 불가.</li>
-<li>A/B로 모듈 순서 변동 가능. CSS는 공개 번들이며 전체 복제 아님.</li>
+<li>A/B로 모듈 순서가 달라질 수 있음. 스타일 값은 공개된 범위에서 인용했고 전체 복제는 아님.</li>
 <li>모바일 앱은 별도 문서(<code>research/houzz/product/APP-STORE.md</code>).</li>
 </ul>
 <p class="foot">원본: <code>research/houzz/evidence/</code> · 보고서: <a href="../full/HOUZZ-REPORT.md">HOUZZ-REPORT.md</a> · 아키텍처: <a href="../full/HOUZZ-ARCH.md">HOUZZ-ARCH.md</a> · 디자인 스펙: <a href="../full/HOUZZ-SPEC.md">HOUZZ-SPEC.md</a> · 비주얼 언어: <a href="../full/HOUZZ-VISUAL.md">HOUZZ-VISUAL.md</a></p>
